@@ -36,3 +36,6 @@ Choices made without asking, and deviations from the briefs. Newest last.
 - Pool is owned and WTT cards (never wishlist). The same card never comes out twice in a row. No counters, no currency, no attempts tally.
 - The card slides up and stays half inside the album, like a pc poking out of the top, rather than jumping in front. Tap it to open it large (same card view as the binder).
 - Reduced motion: no shake and no slide; the card appears with the reveal line.
+- Light review: no HIGH. One MEDIUM fixed: leaving `#album` mid-opening left the old sequence running against the reset stage (null error, stuck half-open state). Each opening now carries a run number and `reset()` cancels it.
+- LOWs fixed: the cover has a back face and stops at -125°, so it reads as an album hanging open, not a plain square; the label sits above the shrink-wrap shine. `.album` clips sideways overflow from the open cover on narrow phones.
+- Final checks: `npx serve` and double-clicked `file://` both run the full flow (binder, card, flip, wishlist, copy, album) with no console errors and no off-site requests.

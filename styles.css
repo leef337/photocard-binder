@@ -733,7 +733,7 @@ body.card-open .bar { visibility: hidden; }
 /* ---------- album opening (stretch) ---------- */
 .album {
   display: flex; flex-direction: column; align-items: center; outline: none;
-  min-height: calc(100dvh - var(--header-h)); padding: 24px 16px calc(24px + var(--safe-b));
+  min-height: calc(100dvh - var(--header-h)); padding: 24px 16px calc(24px + var(--safe-b)); overflow-x: clip;
   --aw: min(260px, 70vw);
 }
 .album-stage { position: relative; width: var(--aw); height: calc(var(--aw) * 1.55); margin-top: auto; perspective: 1200px; }
@@ -746,17 +746,31 @@ body.card-open .bar { visibility: hidden; }
   background: var(--grain), var(--accent-tint-2); background-size: 160px, auto;
   box-shadow: var(--sh-cover);
 }
+/* the cover has two faces so it visibly hangs open instead of vanishing */
 .album-cover {
   position: absolute; inset: 0; border-radius: 6px;
-  background: linear-gradient(135deg, var(--cover-deep), var(--cover) 60%, var(--accent-tint));
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
   transform-origin: 0 50%; transition: transform .38s cubic-bezier(.2,.8,.2,1);
-  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  transform-style: preserve-3d;
   display: flex; align-items: flex-end; padding: 14px;
 }
+.album-cover::before, .album-cover::after {
+  content: ""; position: absolute; inset: 0; border-radius: 6px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+}
+.album-cover::before {
+  background: linear-gradient(135deg, var(--cover-deep), var(--cover) 60%, var(--accent-tint));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
+}
+.album-cover::after {
+  transform: rotateY(180deg);
+  background: var(--grain), var(--accent-tint-2); background-size: 160px, auto;
+  box-shadow: inset 0 0 0 1px rgb(38 34 45 / .12), inset -10px 0 14px -10px rgb(38 34 45 / .25);
+}
+.album-label, .album-wrap { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .album-label {
+  position: relative;
   background: #fff; color: var(--ink); border-radius: 6px; padding: 5px 9px;
-  font: 600 13px/1 var(--font-ui); box-shadow: 0 1px 2px rgb(38 34 45 / .25); transform: rotate(-3deg);
+  font: 600 13px/1 var(--font-ui); box-shadow: 0 1px 2px rgb(38 34 45 / .25); transform: translateZ(2px) rotate(-3deg);
 }
 /* shrink wrap: one diagonal highlight and a crinkle at the corner */
 .album-wrap {
@@ -765,6 +779,7 @@ body.card-open .bar { visibility: hidden; }
     linear-gradient(120deg, transparent 30%, rgb(255 255 255 / .45) 38%, transparent 46%),
     linear-gradient(120deg, transparent 62%, rgb(255 255 255 / .2) 66%, transparent 70%),
     radial-gradient(circle at 96% 4%, rgb(255 255 255 / .6), transparent 12%);
+  transform: translateZ(1px);
 }
 .album-stage.is-shaking .album-box { animation: shake .52s cubic-bezier(.36,.07,.19,.97); }
 @keyframes shake {
@@ -775,7 +790,7 @@ body.card-open .bar { visibility: hidden; }
   60% { transform: rotate(2deg) translateX(2px); }
   75% { transform: rotate(-1deg); }
 }
-.album-stage.is-open .album-cover { transform: rotateY(-150deg); }
+.album-stage.is-open .album-cover { transform: rotateY(-125deg); }
 .album-card {
   position: absolute; left: 50%; bottom: calc(var(--aw) * .12); z-index: 1;
   width: calc(var(--aw) * .62); aspect-ratio: 55 / 85; margin-left: calc(var(--aw) * -.31);
