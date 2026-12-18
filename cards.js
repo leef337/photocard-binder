@@ -20,6 +20,9 @@ window.SITE = {
 /* ---------------------------------------------------------------------
    2. ADDING A CARD (under a minute)
    ---------------------------------------------------------------------
+   easiest: open add.html. it writes the line for you and gets the
+   photos the right size and name. or do it by hand:
+
    copy this line, paste it at the END of the list further down,
    and change the words between the quotes:
 

@@ -4,7 +4,19 @@ A small website that shows a photocard collection as a binder you flip through. 
 
 Everything about the cards lives in one file, `cards.js`. You never need to touch the other files.
 
-## Add a card (three steps)
+## Add a card the easy way
+
+Open `add.html` (on the live site: the site's address with `/add.html` on the end). Fill in member, group and era, add a photo if you have one, and press "make the card". It crops and shrinks the photo, names it after the card's number, and gives you:
+
+1. the photo files to save (keep their names),
+2. a reminder to put them in the `cards` folder,
+3. one line to paste at the end of the list in `cards.js`.
+
+On GitHub you can do steps 2 and 3 in the browser, also on a phone: open the `cards` folder, then Add file → Upload files; open `cards.js`, tap the pencil, paste the line before the `];`, then Commit changes. The live site updates a minute or two later.
+
+`add.html` saves nothing and uploads nothing. Friends opening the binder never see it: it isn't linked from the site.
+
+## Add a card by hand (three steps)
 
 1. Open `cards.js` in any text editor (TextEdit on a Mac: Format → Make Plain Text; Notepad on Windows).
 2. Scroll to the list at the bottom, copy this line and paste it at the end of the list:

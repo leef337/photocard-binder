@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ECE8E3">
+<title>add a card</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 55 85'%3E%3Crect width='55' height='85' rx='4' fill='%239D8DF1'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="add.css">
+</head>
+<body class="add-page">
+<header class="top">
+  <span class="tape">add a card</span>
+  <a class="top-link" href="index.html">back to binder</a>
+</header>
+
+<main class="add">
+  <p class="add-intro">fill this in, save the photos, then paste one line into <code>cards.js</code>. nothing is uploaded from here: it all stays on this phone or computer.</p>
+
+  <form id="add-form" novalidate>
+    <section class="add-sec" aria-labelledby="h-photos">
+      <h2 id="h-photos">photos <span class="opt">optional</span></h2>
+      <div class="crops">
+        <div class="crop" id="crop-front" data-label="front"></div>
+        <div class="crop" id="crop-back" data-label="back"></div>
+      </div>
+      <p class="hint">drag to move, use the slider to zoom. the frame is the card's shape.</p>
+    </section>
+
+    <section class="add-sec" aria-labelledby="h-card">
+      <h2 id="h-card">the card</h2>
+      <div class="row">
+        <label class="f"><span>member</span><input id="f-member" list="dl-member" autocomplete="off" required placeholder="who is on it, or OT"></label>
+        <label class="f"><span>group</span><input id="f-group" list="dl-group" autocomplete="off" required></label>
+      </div>
+      <label class="f"><span>era</span><input id="f-era" list="dl-era" autocomplete="off" required placeholder="the album or comeback"></label>
+
+      <fieldset class="f seg">
+        <legend>status</legend>
+        <label><input type="radio" name="status" value="owned" checked><span>i have it</span></label>
+        <label><input type="radio" name="status" value="wishlist"><span>wishlist (ISO)</span></label>
+        <label><input type="radio" name="status" value="trade"><span>for trade (WTT)</span></label>
+      </fieldset>
+
+      <label class="check"><input type="checkbox" id="f-fav"><span>keep forever (star sleeve)</span></label>
+
+      <details class="more">
+        <summary>more details</summary>
+        <div class="row">
+          <label class="f"><span>type</span>
+            <select id="f-type">
+              <option value="album">album pc</option><option value="pob">POB</option>
+              <option value="luckydraw">lucky draw</option><option value="fansign">fansign</option>
+              <option value="broadcast">broadcast</option><option value="concert">concert</option>
+              <option value="season">season's greetings</option><option value="fanclub">fanclub</option>
+              <option value="other">other</option>
+            </select></label>
+          <label class="f"><span>version</span><input id="f-version" autocomplete="off" placeholder="ver. A"></label>
+        </div>
+        <div class="row">
+          <label class="f"><span>shop</span><input id="f-shop" list="dl-shop" autocomplete="off"></label>
+          <label class="f"><span>condition</span>
+            <select id="f-condition"><option value="">not saying</option><option value="mint">mint</option><option value="good">good</option><option value="flawed">has flaws</option></select></label>
+        </div>
+        <div class="row">
+          <label class="f"><span>copies</span><input id="f-copies" type="number" inputmode="numeric" min="1" max="99" value="1"></label>
+          <label class="f"><span>got it (month)</span><input id="f-got" type="month"></label>
+        </div>
+        <label class="f"><span>note</span><input id="f-note" maxlength="80" autocomplete="off" placeholder="a short line"></label>
+        <label class="f f-id"><span>card number</span><input id="f-id" inputmode="numeric" maxlength="3" pattern="[0-9]{3}" autocomplete="off"></label>
+      </details>
+    </section>
+
+    <p class="err" id="err" role="alert" hidden></p>
+    <button class="btn btn-fill add-go" type="submit">make the card</button>
+  </form>
+
+  <section class="add-sec out" id="out" aria-labelledby="h-out" hidden tabindex="-1">
+    <h2 id="h-out">done. three steps</h2>
+    <ol class="steps">
+      <li id="step-photos">
+        <b>save the photos</b>
+        <div class="saves" id="saves"></div>
+        <span class="hint">keep the names exactly as they are.</span>
+      </li>
+      <li id="step-upload"><b>put them in the <code>cards</code> folder</b>
+        <span class="hint">on github: open the cards folder, then add file → upload files.</span></li>
+      <li><b>paste this line at the end of the list in <code>cards.js</code></b>
+        <pre class="line" id="line"></pre>
+        <button class="btn btn-fill" type="button" id="copy-line">copy the line</button>
+        <span class="hint" id="copy-note" aria-live="polite"></span></li>
+    </ol>
+    <button class="btn btn-text" type="button" id="next-card">add another card</button>
+  </section>
+</main>
+
+<datalist id="dl-member"></datalist><datalist id="dl-group"></datalist>
+<datalist id="dl-era"></datalist><datalist id="dl-shop"></datalist>
+
+<script src="cards.js"></script>
+<script src="add.js"></script>
+</body>
+</html>

@@ -39,3 +39,10 @@ Choices made without asking, and deviations from the briefs. Newest last.
 - Light review: no HIGH. One MEDIUM fixed: leaving `#album` mid-opening left the old sequence running against the reset stage (null error, stuck half-open state). Each opening now carries a run number and `reset()` cancels it.
 - LOWs fixed: the cover has a back face and stops at -125°, so it reads as an album hanging open, not a plain square; the label sits above the shrink-wrap shine. `.album` clips sideways overflow from the open cover on narrow phones.
 - Final checks: `npx serve` and double-clicked `file://` both run the full flow (binder, card, flip, wishlist, copy, album) with no console errors and no off-site requests.
+
+## Add-a-card helper (after v1)
+- `add.html` + `add.js` + `add.css`, a separate page and not linked from the binder, so visitors never see it. It saves and uploads nothing: there is still no backend.
+- Photos are cropped in the browser to the card's 55:85 shape (drag, zoom, turn) and saved as 660×1020 jpg at quality .85, so about 50 to 200 KB, not 3 to 5 MB. The name is `card-<id>.jpg` / `card-<id>-back.jpg`, matching what the binder looks for.
+- The next card number is the highest in `cards.js` plus one. Numbers handed out on this device are remembered in localStorage, because several cards are often made before `cards.js` is updated. A number already in `cards.js` is refused.
+- The line is built with JSON string escaping, so quotes and apostrophes in names or notes cannot break `cards.js`. Checked: a made line parses, and the card opens in the binder with its photo, note and type.
+- "add another card" keeps group and era, because cards usually come in batches from one album.
