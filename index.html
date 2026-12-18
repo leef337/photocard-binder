@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#ECE8E3">
+<title>binder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 55 85'%3E%3Crect width='55' height='85' rx='4' fill='%239D8DF1'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+<script>window.__cardsFailed = false; window.addEventListener("error", function (e) { if (e && e.filename && /cards\.js/.test(e.filename)) window.__cardsFailed = true; });</script>
+</head>
+<body>
+<a class="skip" href="#binder-main">skip to the binder</a>
+
+<header class="top">
+  <a class="top-name" href="#binder"><span class="tape" id="top-name">binder</span></a>
+  <nav class="top-nav">
+    <a class="top-link" id="nav-wishlist" href="#wishlist">wishlist</a>
+    <a class="top-link" id="nav-binder" href="#binder" hidden>back to binder</a>
+  </nav>
+</header>
+
+<div class="layout" id="binder-layout">
+  <div class="sheet-scrim" id="sheet-scrim" hidden></div>
+  <aside class="filters" id="filters" aria-labelledby="filters-title" tabindex="-1">
+    <div class="filters-grab" aria-hidden="true"></div>
+    <h2 class="filters-title" id="filters-title">filter</h2>
+    <div class="filters-body" id="filters-body"></div>
+    <div class="filters-foot">
+      <button type="button" class="btn btn-text" id="filters-clear">clear filters</button>
+      <button type="button" class="btn btn-fill filters-close" id="filters-close">close</button>
+    </div>
+  </aside>
+
+  <main class="binder-main" id="binder-main" tabindex="-1">
+    <p class="data-error" id="data-error" hidden>couldn't read cards.js. check the last card you added for a missing comma or quote.</p>
+    <div class="stage" id="stage">
+      <button type="button" class="side-nav side-prev" id="side-prev" aria-label="Previous page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <div class="binder" id="binder" aria-roledescription="binder"></div>
+      <button type="button" class="side-nav side-next" id="side-next" aria-label="Next page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </main>
+
+  <nav class="bar" id="bar" aria-label="Binder pages">
+    <button type="button" class="btn btn-fill bar-open" id="bar-open">open binder</button>
+    <div class="bar-pages" id="bar-pages">
+      <button type="button" class="btn btn-ghost bar-filter" id="bar-filter" aria-controls="filters" aria-expanded="false">filter</button>
+      <button type="button" class="btn btn-ghost" id="bar-prev">prev</button>
+      <span class="bar-count" id="bar-count"></span>
+      <button type="button" class="btn btn-ghost" id="bar-next">next</button>
+    </div>
+  </nav>
+</div>
+
+<main class="wishlist" id="wishlist" hidden tabindex="-1" aria-labelledby="wishlist-title">
+  <div class="wishlist-head">
+    <h1 class="wishlist-title" id="wishlist-title">wishlist</h1>
+    <p class="wishlist-intro">the cards i'm still hunting. if you see one, you know who to tell ♡</p>
+    <div class="copy-wrap" id="copy-wrap">
+      <button type="button" class="btn btn-fill copy-btn" id="copy-btn">copy link</button>
+      <p class="copy-note" id="copy-note" hidden>this copies a link to the file on this computer. put the site online to share it.</p>
+    </div>
+  </div>
+  <div class="wishlist-grid" id="wishlist-grid"></div>
+</main>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="visually-hidden" id="announce" aria-live="polite"></div>
+
+<dialog class="card-dialog" id="card-dialog" aria-labelledby="card-title">
+  <div class="dialog-inner">
+    <button type="button" class="x-btn" id="x-btn" aria-label="Close">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div class="card-stage" id="card-stage">
+      <div class="tilt" id="tilt">
+        <div class="flip" id="flip"></div>
+      </div>
+    </div>
+    <div class="card-side">
+      <div class="card-meta" id="card-meta">
+        <h2 class="card-title" id="card-title"></h2>
+        <p class="card-sub" id="card-sub"></p>
+        <dl class="card-dl" id="card-dl"></dl>
+      </div>
+      <p class="gyro-note" id="gyro-note" role="status" aria-live="polite"></p>
+      <div class="card-actions">
+        <button type="button" class="btn btn-dark" id="btn-gyro" hidden>tilt with phone</button>
+        <button type="button" class="btn btn-dark" id="btn-flip">flip</button>
+        <button type="button" class="btn btn-dark" id="btn-close">close</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script src="cards.js"></script>
+<script src="cards/files.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "binder-dev-tools",
+  "private": true,
+  "description": "dev-only screenshot and check scripts. the site never loads anything from here.",
+  "scripts": { "shoot": "node shoot.js", "check": "node check.js" },
+  "devDependencies": { "playwright": "^1.50.0" }
+}
