@@ -550,7 +550,7 @@ body.card-open .bar { visibility: hidden; }
   overscroll-behavior: contain;
 }
 .card-dialog:not([open]) { display: none; }
-.card-dialog::backdrop { background: rgb(26 22 38 / .82); }
+.card-dialog::backdrop { background: rgb(26 22 38 / .94); }
 .card-dialog.no-modal { background: rgb(26 22 38 / .82); z-index: 40; }
 .dialog-inner {
   position: relative; height: 100%;
@@ -730,6 +730,75 @@ body.card-open .bar { visibility: hidden; }
 .wl-empty { display: flex; justify-content: center; padding: 24px 0; }
 .wl-empty .note-card { position: relative; left: auto; top: auto; width: 200px; height: auto; min-height: 140px; }
 
+/* ---------- album opening (stretch) ---------- */
+.album {
+  display: flex; flex-direction: column; align-items: center; outline: none;
+  min-height: calc(100dvh - var(--header-h)); padding: 24px 16px calc(24px + var(--safe-b));
+  --aw: min(260px, 70vw);
+}
+.album-stage { position: relative; width: var(--aw); height: calc(var(--aw) * 1.55); margin-top: auto; perspective: 1200px; }
+.album-box {
+  position: absolute; left: 0; right: 0; bottom: 0; height: var(--aw);
+  transform-style: preserve-3d; cursor: pointer; z-index: 2;
+}
+.album-inside {
+  position: absolute; inset: 0; border-radius: 6px;
+  background: var(--grain), var(--accent-tint-2); background-size: 160px, auto;
+  box-shadow: var(--sh-cover);
+}
+.album-cover {
+  position: absolute; inset: 0; border-radius: 6px;
+  background: linear-gradient(135deg, var(--cover-deep), var(--cover) 60%, var(--accent-tint));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
+  transform-origin: 0 50%; transition: transform .38s cubic-bezier(.2,.8,.2,1);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  display: flex; align-items: flex-end; padding: 14px;
+}
+.album-label {
+  background: #fff; color: var(--ink); border-radius: 6px; padding: 5px 9px;
+  font: 600 13px/1 var(--font-ui); box-shadow: 0 1px 2px rgb(38 34 45 / .25); transform: rotate(-3deg);
+}
+/* shrink wrap: one diagonal highlight and a crinkle at the corner */
+.album-wrap {
+  position: absolute; inset: 0; border-radius: 6px; pointer-events: none;
+  background:
+    linear-gradient(120deg, transparent 30%, rgb(255 255 255 / .45) 38%, transparent 46%),
+    linear-gradient(120deg, transparent 62%, rgb(255 255 255 / .2) 66%, transparent 70%),
+    radial-gradient(circle at 96% 4%, rgb(255 255 255 / .6), transparent 12%);
+}
+.album-stage.is-shaking .album-box { animation: shake .52s cubic-bezier(.36,.07,.19,.97); }
+@keyframes shake {
+  0%, 100% { transform: none; }
+  15% { transform: rotate(-4deg) translateX(-3px); }
+  30% { transform: rotate(3.5deg) translateX(3px); }
+  45% { transform: rotate(-3deg) translateX(-2px); }
+  60% { transform: rotate(2deg) translateX(2px); }
+  75% { transform: rotate(-1deg); }
+}
+.album-stage.is-open .album-cover { transform: rotateY(-150deg); }
+.album-card {
+  position: absolute; left: 50%; bottom: calc(var(--aw) * .12); z-index: 1;
+  width: calc(var(--aw) * .62); aspect-ratio: 55 / 85; margin-left: calc(var(--aw) * -.31);
+  padding: 0; border: 0; background: none; border-radius: var(--r-card); cursor: pointer;
+  visibility: hidden; transform: translateY(0);
+  transition: transform .56s cubic-bezier(.22,.75,.25,1), visibility 0s .56s;
+}
+.album-stage.is-open .album-card { visibility: visible; transition: transform .56s cubic-bezier(.22,.75,.25,1); }
+.album-stage.is-out .album-card { transform: translateY(calc(var(--aw) * -.62)); }
+.album-face { position: absolute; inset: 0; container-type: size; --mx: 30; --my: 20; --t: .35; }
+.album-face .fx { inset: 0; }
+.album-card::after {
+  content: ""; position: absolute; inset: -3px; border-radius: 6.5% / 4.2%; pointer-events: none; opacity: 0;
+  background: linear-gradient(115deg, transparent 20%, rgb(255 255 255 / .9) 45%, #CDB8F2 52%, #A9E1E6 58%, transparent 75%);
+  background-size: 250% 100%; mix-blend-mode: screen;
+}
+.album-stage.is-flash .album-card::after { animation: flash .9s ease-out; }
+@keyframes flash { 0% { opacity: 0; background-position: 100% 0; } 25% { opacity: 1; } 100% { opacity: 0; background-position: -60% 0; } }
+.album-reveal { min-height: 1.45em; margin: 20px 0 0; font-weight: 600; text-align: center; }
+.album-empty { max-width: 30ch; text-align: center; color: var(--ink-2); }
+.album-actions { margin: 16px 0 auto; width: min(320px, 100%); }
+.album-actions .btn { width: 100%; min-height: 52px; font-size: var(--fs-body); }
+
 /* toast */
 .toast {
   position: fixed; left: 16px; right: 16px; bottom: calc(80px + var(--safe-b)); z-index: 60;
@@ -809,7 +878,7 @@ body.card-open .bar { visibility: hidden; }
   .binder-main { grid-column: 2; grid-row: 1; padding: 16px 24px 8px; min-height: 0; }
   .filters .chips { gap: 6px; }
   .filters .chip { padding: 0 12px; }
-  .card-dialog::backdrop { background: rgb(26 22 38 / .88); }
+  .card-dialog::backdrop { background: rgb(26 22 38 / .95); }
   .stage { gap: 24px; }
   .side-nav { display: inline-flex; }
   .bar { position: static; transform: none; width: auto; background: transparent; box-shadow: none; padding: 0; grid-column: 2; grid-row: 2; justify-self: center; }

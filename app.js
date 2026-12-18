@@ -159,13 +159,13 @@
   function parseHash() {
     var h = location.hash.slice(1), q = h.indexOf("?");
     var path = q < 0 ? h : h.slice(0, q), params = {};
-    if (path && path !== "binder" && path !== "wishlist") return false; // e.g. the skip link
+    if (path && path !== "binder" && path !== "wishlist" && path !== "album") return false; // e.g. the skip link
     if (q >= 0) h.slice(q + 1).split("&").forEach(function (kv) {
       var i = kv.indexOf("=");
       try { if (i > 0) params[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* ignore bad values */ }
     });
-    state.route = path === "wishlist" ? "wishlist" : "binder";
-    if (state.route === "wishlist") return true; // the wishlist ignores binder filters
+    state.route = path || "binder";
+    if (state.route !== "binder") return true; // wishlist and album ignore binder filters
     ["group", "member", "era"].forEach(function (k) { state[k] = has(k, params[k]) ? params[k] : ""; });
     state.status = STATUS[params.status] ? params.status : "";
     return true;
@@ -1045,18 +1045,22 @@
   /* ---------- routes ---------- */
   var savedView = null;
   function showRoute(moveFocus) {
-    var wl = state.route === "wishlist";
-    if (wl && savedView === null && !$("binder-layout").hidden) savedView = view;
+    var wl = state.route === "wishlist", al = state.route === "album", bd = !wl && !al;
+    if (!bd && savedView === null && !$("binder-layout").hidden) savedView = view;
     if (dialog.open) closeCard();
     closeSheet();
-    $("binder-layout").hidden = wl;
+    $("binder-layout").hidden = !bd;
     $("wishlist").hidden = !wl;
-    $("nav-wishlist").hidden = wl;
-    $("nav-binder").hidden = !wl;
+    $("album").hidden = !al;
+    $("nav-wishlist").hidden = !bd;
+    $("nav-album").hidden = !bd;
+    $("nav-binder").hidden = bd;
     buildFilters();
     doc.body.classList.toggle("on-cover", false);
     window.scrollTo(0, 0);
-    if (wl) { renderWishlist(); $("nav-binder").href = "#" + hashFor("binder", true); if (moveFocus) $("wishlist").focus({ preventScroll: true }); }
+    if (!bd) $("nav-binder").href = "#" + hashFor("binder", true);
+    if (wl) { renderWishlist(); if (moveFocus) $("wishlist").focus({ preventScroll: true }); }
+    else if (al) { if (API.onAlbumShow) API.onAlbumShow(); if (moveFocus) $("album").focus({ preventScroll: true }); }
     else {
       if (savedView !== null) { view = savedView; savedView = null; repaginate(null, true); }
       else repaginate(null, false, activeCount() > 0);
@@ -1064,6 +1068,15 @@
     }
   }
 
+  // what album.js needs
+  var API = window.BINDER = {
+    cards: cards, altText: altText, openCard: openCard,
+    pocketCard: function (c) {
+      var d = el("div", "album-face");
+      d.appendChild(art(c, false)); d.appendChild(el("div", "sleeve")); d.appendChild(fxLayers(c.fav));
+      return d;
+    }
+  };
   parseHash();
   showRoute(false);
 })();

@@ -148,6 +148,21 @@ async function tiltVars(page, rx, ry, mx, my, t) {
     await wait(page, 300);
     await shot("12-wishlist-copied");
 
+    // album opening (stretch)
+    await go(url("photos", "#album"));
+    await wait(page, 300);
+    await shot("18-album-sealed");
+    await page.click("#album-open");
+    await wait(page, 250);
+    await shot("19-album-shaking");
+    await wait(page, 1700);
+    await shot("20-album-pulled");
+    await page.click("#album-card");
+    await wait(page, 700);
+    await shot("21-album-card-open");
+    await page.keyboard.press("Escape");
+    await wait(page, 500);
+
     // empty collection and empty wishlist
     await go(url("empty"));
     await wait(page, 300);

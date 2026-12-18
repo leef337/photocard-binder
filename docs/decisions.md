@@ -27,3 +27,12 @@ Choices made without asking, and deviations from the briefs. Newest last.
 - **Turn engine kept as a rAF tween**, not rewritten as WAAPI. See size note.
 - **Known deviation, app size:** `app.js` is about 50 KB unminified against the 30 KB aim. The code reviewer estimated 8 to 10 KB of trims, and that reaching 30 KB would need a rewrite of the page-turn engine. I chose working, reviewed behaviour over the rewrite. Gzipped it is about 14.6 KB, and no time is spent on long tasks (checked at 6× CPU throttle).
 - Spread page turn "mirrored page" (design review) checked at small and large angles: the leaf shows the right faces. It was the edge-on frame. No change.
+
+## Review round 2
+- Verifier found no HIGH left. New MEDIUM (binder text readable through the open-card backdrop) fixed: backdrop .94 on phone, .95 on desktop. No `backdrop-filter` blur, which stutters on mid-range Android.
+
+## Phase 5: album opening
+- Lives in its own file, `album.js`, at `#album`, linked as "album" in the header next to "wishlist". `app.js` exposes a small `window.BINDER` object for it.
+- Pool is owned and WTT cards (never wishlist). The same card never comes out twice in a row. No counters, no currency, no attempts tally.
+- The card slides up and stays half inside the album, like a pc poking out of the top, rather than jumping in front. Tap it to open it large (same card view as the binder).
+- Reduced motion: no shake and no slide; the card appears with the reveal line.

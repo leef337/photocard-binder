@@ -17,6 +17,7 @@
 <header class="top">
   <a class="top-name" href="#binder"><span class="tape" id="top-name">binder</span></a>
   <nav class="top-nav">
+    <a class="top-link" id="nav-album" href="#album">album</a>
     <a class="top-link" id="nav-wishlist" href="#wishlist">wishlist</a>
     <a class="top-link" id="nav-binder" href="#binder" hidden>back to binder</a>
   </nav>
@@ -70,6 +71,23 @@
   <div class="wishlist-grid" id="wishlist-grid"></div>
 </main>
 
+<main class="album" id="album" hidden tabindex="-1" aria-labelledby="album-title">
+  <h1 class="visually-hidden" id="album-title">open an album</h1>
+  <div class="album-stage" id="album-stage">
+    <button type="button" class="album-card" id="album-card"></button>
+    <div class="album-box" id="album-box" aria-hidden="true">
+      <div class="album-inside"></div>
+      <div class="album-cover"><span class="album-label">sealed album</span><span class="album-wrap"></span></div>
+    </div>
+  </div>
+  <p class="album-reveal" id="album-reveal" aria-live="polite"></p>
+  <p class="album-empty" id="album-empty" hidden>no cards sleeved yet. the first pull goes in pocket one.</p>
+  <div class="album-actions">
+    <button type="button" class="btn btn-fill" id="album-open">open album</button>
+    <button type="button" class="btn btn-fill" id="album-again" hidden>open another</button>
+  </div>
+</main>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="visually-hidden" id="announce" aria-live="polite"></div>
 
@@ -102,5 +120,6 @@
 <script src="cards.js"></script>
 <script src="cards/files.js"></script>
 <script src="app.js"></script>
+<script src="album.js"></script>
 </body>
 </html>
