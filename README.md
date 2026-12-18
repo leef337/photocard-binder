@@ -1,0 +1,73 @@
+# the binder
+
+A small website that shows a photocard collection as a binder you flip through. Open `index.html` to see it: double-click it, no internet or installing needed.
+
+Everything about the cards lives in one file, `cards.js`. You never need to touch the other files.
+
+## Add a card (three steps)
+
+1. Open `cards.js` in any text editor (TextEdit on a Mac: Format → Make Plain Text; Notepad on Windows).
+2. Scroll to the list at the bottom, copy this line and paste it at the end of the list:
+   ```
+   { id: "022", member: "", group: "", era: "", status: "owned" },
+   ```
+   Give it the next number as its id, fill in the words between the quotes, and set `status` to `"owned"`, `"wishlist"` (still hunting) or `"trade"` (up for swaps).
+3. Save, then refresh the page.
+
+**Photos are optional.** Take a photo of the front, name it `card-022.jpg` (the card's id) and put it in the `cards` folder. Then add `photo: true` to the card's line. For the back: `card-022-back.jpg` and `back: true`. Without a photo the site draws a pastel placeholder card.
+
+The top of `cards.js` lists the extras you can add: card type (POB, lucky draw...), version, shop, copies, condition, a short note, and `fav: true` for keep-forever cards, which get a star sleeve.
+
+If the page shows "couldn't read cards.js", the last card you added probably has a missing comma or quote mark. Compare it with the line above it.
+
+## Change the name and colour
+
+At the top of `cards.js`:
+
+```
+window.SITE = {
+  name: "my",
+  accent: "#9D8DF1"
+};
+```
+
+- `name` is shown on the cover as "name's binder". Use a first name or a nickname, never a full name.
+- `accent` is the colour of the cover, buttons and filters. Pick any colour code, for example `"#E86A92"` (pink), `"#4F9BE8"` (blue) or `"#3BB58A"` (green). Everything else follows it.
+
+## Put it online for free
+
+**The easiest way: Netlify Drop.**
+1. Go to app.netlify.com/drop.
+2. Drag the whole binder folder onto the page.
+3. You get a link. Make a free account if you want to keep the link and update it later (drag the folder again after adding cards).
+
+**Or GitHub Pages**, if you already use GitHub: put the folder in a repository, then Settings → Pages → deploy from the main branch. The link looks like `yourname.github.io/binder`.
+
+The site has no accounts, cookies, tracking or comments, and asks search engines not to list it.
+
+## Sharing
+
+Send the link to friends and family directly, for example in the group chat. Don't post it publicly: the site is meant for people who know you. The wishlist page has a "copy link" button that copies a link straight to the cards you are still hunting, which is handy before birthdays.
+
+## Make photos load faster (optional)
+
+Photos straight from a phone are large. If a grown-up has a Mac or Linux computer with a terminal, this makes small copies:
+
+```
+sh tools/optimise.sh
+```
+
+It needs `cwebp` (`brew install webp`) or ImageMagick. The originals are kept. The site works without it.
+
+## Things to check on a real phone
+
+Automated tests can't cover these, so try them once the site is online:
+
+- On an iPhone, open a card and tap "tilt with phone". iOS asks for permission; after that, tilting the phone tilts the card. This only works on the online (https) version, not from a file.
+- Swiping through pages on an older Android phone should feel smooth.
+
+## For whoever maintains it
+
+- Plain HTML, CSS and JavaScript. No build step, no dependencies. `app.js` is the app, `styles.css` the look, `cards.js` the data.
+- Design, culture and tech decisions are in `docs/`. Deviations and why: `docs/decisions.md`.
+- `tools/test/` holds dev-only Playwright scripts (`node shoot.js` writes `screenshots/` and fails on any console error or off-site request). The site never loads anything from `tools/`.
