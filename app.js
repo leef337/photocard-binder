@@ -159,13 +159,13 @@
   function parseHash() {
     var h = location.hash.slice(1), q = h.indexOf("?");
     var path = q < 0 ? h : h.slice(0, q), params = {};
-    if (path && path !== "binder" && path !== "wishlist" && path !== "album") return false; // e.g. the skip link
+    if (path && path !== "binder" && path !== "wishlist" && path !== "album" && path !== "groups") return false; // e.g. the skip link
     if (q >= 0) h.slice(q + 1).split("&").forEach(function (kv) {
       var i = kv.indexOf("=");
       try { if (i > 0) params[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* ignore bad values */ }
     });
     state.route = path || "binder";
-    if (state.route !== "binder") return true; // wishlist and album ignore binder filters
+    if (state.route !== "binder") return true; // wishlist, album and groups ignore binder filters
     ["group", "member", "era"].forEach(function (k) { state[k] = has(k, params[k]) ? params[k] : ""; });
     state.status = STATUS[params.status] ? params.status : "";
     return true;
@@ -1045,13 +1045,15 @@
   /* ---------- routes ---------- */
   var savedView = null;
   function showRoute(moveFocus) {
-    var wl = state.route === "wishlist", al = state.route === "album", bd = !wl && !al;
+    var wl = state.route === "wishlist", al = state.route === "album", gr = state.route === "groups", bd = !wl && !al && !gr;
     if (!bd && savedView === null && !$("binder-layout").hidden) savedView = view;
     if (dialog.open) closeCard();
     closeSheet();
     $("binder-layout").hidden = !bd;
     $("wishlist").hidden = !wl;
     $("album").hidden = !al;
+    $("groups").hidden = !gr;
+    $("nav-groups").hidden = !bd;
     $("nav-wishlist").hidden = !bd;
     $("nav-album").hidden = !bd;
     $("nav-binder").hidden = bd;
@@ -1061,6 +1063,7 @@
     if (!bd) $("nav-binder").href = "#" + hashFor("binder", true);
     if (wl) { renderWishlist(); if (moveFocus) $("wishlist").focus({ preventScroll: true }); }
     else if (al) { if (API.onAlbumShow) API.onAlbumShow(); if (moveFocus) $("album").focus({ preventScroll: true }); }
+    else if (gr) { if (API.onGroupsShow) API.onGroupsShow(); if (moveFocus) $("groups").focus({ preventScroll: true }); }
     else {
       if (savedView !== null) { view = savedView; savedView = null; repaginate(null, true); }
       else repaginate(null, false, activeCount() > 0);
@@ -1068,7 +1071,7 @@
     }
   }
 
-  // what album.js needs
+  // what album.js and groups.js need
   var API = window.BINDER = {
     cards: cards, altText: altText, openCard: openCard,
     pocketCard: function (c) {

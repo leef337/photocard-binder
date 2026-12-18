@@ -32,6 +32,18 @@ The top of `cards.js` lists the extras you can add: card type (POB, lucky draw..
 
 If the page shows "couldn't read cards.js", the last card you added probably has a missing comma or quote mark. Compare it with the line above it.
 
+## The groups page
+
+`#groups` (the "groups" link at the top) shows each group's full lineup, its label and debut year, which members you have cards of, and how far each era's set is ("7 of 9").
+
+The lineups come from [Wikidata](https://www.wikidata.org), a free public database. This is the one thing on the site that talks to another website:
+
+- It only asks when someone opens the groups page, and only for groups it hasn't saved yet. The answer is saved in that browser and reused, so each group is looked up once per device.
+- Wikidata sees the visitor's internet address and the group names. It doesn't see this site's address, cookies or anything else.
+- If Wikidata can't be reached, the page uses your cards instead and tries again next time.
+
+Wikidata is written by volunteers and is sometimes wrong. If it picks the wrong group or lists someone who isn't in it, fix it in `cards.js` under "GROUPS PAGE". Then press "check again" at the bottom of the groups page.
+
 ## Change the name and colour
 
 At the top of `cards.js`:

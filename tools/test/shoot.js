@@ -37,10 +37,35 @@ const empty = { "/cards.js": base.replace(/window\.CARDS = \[[\s\S]*\];/, "windo
 
 const problems = [];
 function watch(page, label) {
-  page.on("console", (m) => { if (m.type() === "error" || m.type() === "warning") problems.push(`${label}: console ${m.type()}: ${m.text()}`); });
+  // wikidata is the one allowed outside host (the groups page). tests never reach it: see fakeWikidata
+  const wdFail = () => page.__wdFail;
+  page.on("console", (m) => { if ((m.type() === "error" || m.type() === "warning") && !(wdFail() && /wikidata|Failed to load/.test(m.text()))) problems.push(`${label}: console ${m.type()}: ${m.text()}`); });
   page.on("pageerror", (e) => problems.push(`${label}: pageerror: ${e.message}`));
-  page.on("requestfailed", (r) => problems.push(`${label}: request failed: ${r.url()}`));
-  page.on("request", (r) => { const u = r.url(); if (!/^(file:|data:|http:\/\/localhost:\d+\/)/.test(u)) problems.push(`${label}: off-site request: ${u}`); });
+  page.on("requestfailed", (r) => { if (!(wdFail() && /wikidata\.org/.test(r.url()))) problems.push(`${label}: request failed: ${r.url()}`); });
+  page.on("request", (r) => { const u = r.url(); if (!/^(file:|data:|http:\/\/localhost:\d+\/|https:\/\/www\.wikidata\.org\/w\/api\.php\?)/.test(u)) problems.push(`${label}: off-site request: ${u}`); });
+}
+
+// a made-up Wikidata for the sample groups: Group X gets a lineup of six plus a former
+// member, Group Y has no match. same response shapes as the real API.
+async function fakeWikidata(ctx, fail) {
+  await ctx.route("https://www.wikidata.org/**", (route) => {
+    if (fail) return route.abort();
+    const q = new URL(route.request().url()).searchParams, ok = (body) => route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/json" }, body: JSON.stringify(body) });
+    const ent = (id, label, aliases, claims) => ({ id, labels: { en: { value: label } }, aliases: { en: (aliases || []).map((value) => ({ value })) }, claims: claims || {} });
+    const item = (id, quals) => ({ rank: "normal", mainsnak: { datavalue: { value: { id } } }, qualifiers: quals });
+    const human = { P31: [item("Q5")] };
+    if (q.get("action") === "wbsearchentities") {
+      return ok({ search: q.get("search") === "Group X" ? [{ id: "Q900", label: "Group X", description: "made-up test girl group", match: { text: "Group X" } }] : [] });
+    }
+    const ids = q.get("ids").split("|"), all = {
+      Q900: ent("Q900", "Group X", [], { P527: ["Q901", "Q902", "Q903", "Q904", "Q905", "Q906"].map((i) => item(i)).concat([item("Q907", { P582: [{}] })]), P264: [item("Q999")], P2031: [{ rank: "normal", mainsnak: { datavalue: { value: { time: "+2019-00-00T00:00:00Z" } } } }] }),
+      Q901: ent("Q901", "Member A", [], human), Q902: ent("Q902", "Member B", [], human), Q903: ent("Q903", "Member C", [], human),
+      Q904: ent("Q904", "Member D", [], human), Q905: ent("Q905", "Kim Member-E", ["Member E", "MemberE"], human), Q906: ent("Q906", "Member I", [], human),
+      Q907: ent("Q907", "Member Z", [], human), Q999: ent("Q999", "Label Name", [], {}),
+    };
+    const entities = {}; ids.forEach((i) => { if (all[i]) entities[i] = all[i]; });
+    return ok({ entities });
+  });
 }
 const wait = (p, ms) => p.waitForTimeout(ms);
 async function tiltVars(page, rx, ry, mx, my, t) {
@@ -62,6 +87,7 @@ async function tiltVars(page, rx, ry, mx, my, t) {
   for (const s of SIZES) {
     const ctxOpts = { viewport: { width: s.width, height: s.height }, deviceScaleFactor: 2, isMobile: s.mobile, hasTouch: s.mobile };
     const ctx = await browser.newContext(ctxOpts);
+    await fakeWikidata(ctx, false);
     const page = await ctx.newPage();
     watch(page, s.name);
     const shot = (n) => page.screenshot({ path: path.join(OUT, `${s.name}-${n}.png`) });
@@ -162,6 +188,21 @@ async function tiltVars(page, rx, ry, mx, my, t) {
     await shot("21-album-card-open");
     await page.keyboard.press("Escape");
     await wait(page, 500);
+
+    // groups: lineup from (made-up) Wikidata, then Wikidata unreachable
+    await go(url("photos", "#groups"));
+    await page.waitForFunction(() => !/looking up/.test(document.getElementById("groups-src").textContent));
+    await shot("22-groups");
+    await page.screenshot({ path: path.join(OUT, `${s.name}-23-groups-full.png`), fullPage: true });
+    {
+      const fctx = await browser.newContext(ctxOpts);
+      await fakeWikidata(fctx, true);
+      const fp = await fctx.newPage(); fp.__wdFail = true; watch(fp, s.name + " groups-offline");
+      await fp.goto(url("photos", "#groups"));
+      await fp.waitForFunction(() => /couldn't reach/.test(document.getElementById("groups-src").textContent), null, { timeout: 20000 });
+      await fp.screenshot({ path: path.join(OUT, `${s.name}-24-groups-offline.png`) });
+      await fctx.close();
+    }
 
     // empty collection and empty wishlist
     await go(url("empty"));

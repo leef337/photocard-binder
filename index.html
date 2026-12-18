@@ -17,6 +17,7 @@
 <header class="top">
   <a class="top-name" href="#binder"><span class="tape" id="top-name">binder</span></a>
   <nav class="top-nav">
+    <a class="top-link" id="nav-groups" href="#groups">groups</a>
     <a class="top-link" id="nav-album" href="#album">album</a>
     <a class="top-link" id="nav-wishlist" href="#wishlist">wishlist</a>
     <a class="top-link" id="nav-binder" href="#binder" hidden>back to binder</a>
@@ -71,6 +72,13 @@
   <div class="wishlist-grid" id="wishlist-grid"></div>
 </main>
 
+<main class="groups" id="groups" hidden tabindex="-1" aria-labelledby="groups-title">
+  <h1 class="wishlist-title" id="groups-title">groups</h1>
+  <p class="groups-intro" id="groups-intro">every member, and which of them you have so far.</p>
+  <div id="groups-list"></div>
+  <p class="groups-src" id="groups-src"></p>
+</main>
+
 <main class="album" id="album" hidden tabindex="-1" aria-labelledby="album-title">
   <h1 class="visually-hidden" id="album-title">open an album</h1>
   <div class="album-stage" id="album-stage">
@@ -121,5 +129,6 @@
 <script src="cards/files.js"></script>
 <script src="app.js"></script>
 <script src="album.js"></script>
+<script src="groups.js"></script>
 </body>
 </html>

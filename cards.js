@@ -69,6 +69,19 @@ window.SITE = {
      type: "pob", shop: "Shop name", photo: true, back: true, fav: true, note: "my first POB" },
 
    ---------------------------------------------------------------------
+   5. GROUPS PAGE (optional fixes)
+   ---------------------------------------------------------------------
+   the groups page looks up each group's lineup, label and debut year
+   on Wikidata. if it picks the wrong group, or lists someone who
+   isn't in it, fix it here. leave this empty if it all looks right.
+*/
+window.GROUPS = {
+  // "Group name": { wikidata: "Q20645861" },   use exactly this Wikidata item
+  // "Group name": { wikidata: false },         don't look this group up
+  // "Group name": { hide: ["Someone"] },       leave a name out of the lineup
+};
+
+/* ---------------------------------------------------------------------
    THE LIST
    the cards below are made-up samples so the site has something to
    show. delete them and add your own.
