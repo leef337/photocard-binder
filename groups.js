@@ -158,6 +158,7 @@
 
   function renderGroup(g, wd) {
     var L = lineupFor(g, wd), sec = el("section", "grp");
+    if (B.paint) B.paint(sec, B.concept(g.name, g.cards[0].era));
     var h = el("h2", "grp-name", g.name); sec.appendChild(h);
     var meta = [];
     if (L.fromWd || (wd && !wd.none)) {
@@ -209,6 +210,7 @@
       var miss = pool.filter(function (m) { return got.indexOf(m) < 0; });
       var ot = g.cards.filter(function (c) { return c.era === era && norm(c.member) === "ot" && c.status !== "wishlist"; }).length;
       var li = el("li", "era");
+      if (B.paint) B.paint(li, B.concept(g.name, era));
       var top = el("div", "era-top");
       top.appendChild(el("b", "era-name", era));
       top.appendChild(el("span", "era-count", got.length + " of " + pool.length));
@@ -218,13 +220,20 @@
       li.appendChild(bar);
       var line;
       if (!pool.length) line = "";
-      else if (!miss.length) line = "full set";
+      else if (!miss.length) line = "";
       else line = "missing: " + miss.map(function (m) {
         var wanted = cardsOf(m, era).some(function (c) { return c.status === "wishlist"; });
         return m.name + (wanted ? " (ISO)" : "");
       }).join(", ");
       if (ot) line += (line ? " · " : "") + "plus " + ot + " OT";
-      if (line) li.appendChild(el("p", "era-miss", line));
+      if (pool.length && !miss.length) {
+        var full = el("p", "era-miss");
+        var pill = full.appendChild(el("span", "era-full"));
+        pill.innerHTML = B.svg ? B.svg.spark : "";
+        pill.appendChild(doc.createTextNode("full set"));
+        if (line) full.appendChild(doc.createTextNode(" " + line));
+        li.appendChild(full);
+      } else if (line) li.appendChild(el("p", "era-miss", line));
       ol.appendChild(li);
     });
     eb.appendChild(ol);

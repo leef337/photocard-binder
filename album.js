@@ -14,8 +14,17 @@
   var last = null, pick = null, running = false, run = 0;
 
   function pool() { return B.cards.filter(function (c) { return c.status !== "wishlist"; }); }
-  function choose() {
+  // the sealed album is one of her eras; the card that slides out is from that era
+  var era = null;
+  function nextEra() {
     var p = pool();
+    if (!p.length) return null;
+    var r;
+    do { r = p[Math.floor(Math.random() * p.length)]; } while (p.length > 1 && r === last);
+    return { group: r.group, era: r.era };
+  }
+  function choose() {
+    var p = pool().filter(function (c) { return era && c.group === era.group && c.era === era.era; });
     if (!p.length) return null;
     var c;
     do { c = p[Math.floor(Math.random() * p.length)]; } while (p.length > 1 && c === last);
@@ -25,6 +34,15 @@
 
   function reset() {
     run++; // cancels any opening still in flight
+    era = nextEra();
+    if (era && B.paint) {
+      var k = B.concept(era.group, era.era);
+      B.paint(box, k);
+      $("album-print").setAttribute("data-pat", k.pat);
+      $("album-print-group").textContent = era.group;
+      $("album-print-era").textContent = era.era;
+      if (B.mood) B.mood(era);
+    }
     running = false; pick = null;
     stage.className = "album-stage";
     slot.textContent = ""; reveal.textContent = "";

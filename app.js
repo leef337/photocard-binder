@@ -10,8 +10,25 @@
   var STATUS = { owned: "have", wishlist: "ISO", trade: "WTT" };
   var STATUS_ALT = { owned: "In the collection", wishlist: "On the wishlist", trade: "Up for trade" };
   var CONDITION = { mint: "mint", good: "good", flawed: "has flaws" };
-  var PAIRS = [["#F6D6E0", "#E7C3D3"], ["#D9E6F7", "#BFD3EE"], ["#DDEFE4", "#BEDDCB"],
-    ["#F8E7C9", "#EDCFA3"], ["#E6DDF6", "#CDBFEC"], ["#EAE6E1", "#D3CCC4"]];
+  // era concepts: every comeback has its own look. a = light, b = deeper (both carry dark text), c = strong accent for bars and dots
+  var CONCEPTS = {
+    dreamy:   { a: "#FCDDEE", b: "#CFDAFF", c: "#8B79DB", pat: "stars" },
+    chrome:   { a: "#E8EBF2", b: "#B4BCCC", c: "#5F687C", pat: "chrome" },
+    citrus:   { a: "#FFF2B3", b: "#FFC59E", c: "#D96A2B", pat: "dots" },
+    bluehour: { a: "#D7E5FF", b: "#A9BCF7", c: "#4A5FC4", pat: "sparkle" },
+    cherry:   { a: "#FFDCE3", b: "#FFADC0", c: "#CF3F69", pat: "hearts" },
+    mint:     { a: "#DDF7EA", b: "#A9E2D3", c: "#23907A", pat: "check" },
+    night:    { a: "#DCD6FA", b: "#ADA6EC", c: "#4B40A6", pat: "grid" },
+    film:     { a: "#F6EBD6", b: "#E2C4A0", c: "#93633A", pat: "film" }
+  };
+  var CONCEPT_KEYS = Object.keys(CONCEPTS);
+  var ERAS = window.ERAS && typeof window.ERAS === "object" ? window.ERAS : {};
+  function concept(group, era) {
+    var k = ERAS[era];
+    if (!CONCEPTS[k]) k = CONCEPT_KEYS[hash(group + "|" + era) % CONCEPT_KEYS.length];
+    var o = CONCEPTS[k]; return { key: k, a: o.a, b: o.b, c: o.c, pat: o.pat };
+  }
+  function paint(node, k) { node.style.setProperty("--ca", k.a); node.style.setProperty("--cb", k.b); node.style.setProperty("--cc", k.c); }
   var STAR_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.9 7.1 7.6.5-5.9 4.9 1.9 7.4L12 17.3l-6.5 4.1 1.9-7.4L1.5 9.1l7.6-.5z" fill="#fff" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M12 1.5l2.9 7.1 7.6.5-5.9 4.9 1.9 7.4L12 17.3l-6.5 4.1 1.9-7.4L1.5 9.1l7.6-.5z" fill="var(--accent)"/></svg>';
 
   // motion numbers from the design brief
@@ -114,14 +131,17 @@
     return img;
   }
   function placeholder(c) {
-    var p = PAIRS[hash(c.group + "|" + c.era) % PAIRS.length];
-    var ph = el("div", "ph");
-    ph.style.setProperty("--a", p[0]); ph.style.setProperty("--b", p[1]);
+    var k = concept(c.group, c.era);
+    var ph = el("div", "ph pat");
+    paint(ph, k); ph.setAttribute("data-pat", k.pat);
     if (c.type !== "album") ph.appendChild(el("span", "ph-tag", TYPES[c.type]));
+    else if (c.version) ph.appendChild(el("span", "ph-tag", c.version));
     var t = el("div", "ph-text");
     t.appendChild(el("span", "ph-member", c.member));
-    t.appendChild(el("span", "ph-line", c.group));
-    t.appendChild(el("span", "ph-line", c.era));
+    var label = el("span", "ph-label");
+    label.appendChild(el("span", "ph-line", c.group));
+    label.appendChild(el("span", "ph-line ph-era", c.era));
+    t.appendChild(label);
     ph.appendChild(t);
     return ph;
   }
@@ -367,26 +387,110 @@
       }
     }
     page.appendChild(grid);
-    if (p <= pageCount()) page.appendChild(el("div", "page-foot", p + " / " + pageCount()));
+    if (items.length) paint(page, concept(items[0].group, items[0].era));
+    if (p <= pageCount()) {
+      var foot = el("div", "page-foot");
+      var tabs = foot.appendChild(el("span", "page-eras"));
+      var seen = {};
+      items.forEach(function (c) {
+        if (seen[c.group + "|" + c.era]) return;
+        seen[c.group + "|" + c.era] = 1;
+        var t = tabs.appendChild(el("span", "era-tab", c.era));
+        paint(t, concept(c.group, c.era));
+      });
+      foot.appendChild(el("span", "page-num", p + " / " + pageCount()));
+      page.appendChild(foot);
+    }
     page.appendChild(el("div", "shade"));
     return page;
   }
+  var HEART_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#fff" stroke="#fff" stroke-width="3.5" stroke-linejoin="round"/><path d="M12 21s-8.5-5.2-8.5-11.2A4.8 4.8 0 0 1 12 6.6a4.8 4.8 0 0 1 8.5 3.2C20.5 15.8 12 21 12 21z" fill="#FF8FAB"/></svg>';
+  var SPARK_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 6.5 5.5 11 12 12-6.5 1-11 5.5-12 12-1-6.5-5.5-11-12-12C6.5 11 11 6.5 12 0z" fill="#fff"/></svg>';
+  var BOW_SVG = '<svg viewBox="0 0 48 32" aria-hidden="true"><g stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M24 15C17 4 4 2 3 10s9 13 21 5z" fill="#F7A8C4"/><path d="M24 15c7-11 20-13 21-5s-9 13-21 5z" fill="#F7A8C4"/><path d="M22 16l-7 14 5-1 3 3 1-15zM26 16l7 14-5-1-3 3-1-15z" fill="#F28DB4"/><rect x="19.5" y="10.5" width="9" height="10" rx="3.5" fill="#F28DB4"/></g></svg>';
+  function barcode(seed) {
+    var h = hash(seed), x = 0, bars = "";
+    for (var i = 0; i < 34; i++) { var w = 1 + ((h >>> (i % 29)) & 3) % 3; if (i % 2 === 0) bars += '<rect x="' + x + '" y="0" width="' + w + '" height="24"/>'; x += w; }
+    return '<svg viewBox="0 0 ' + x + ' 24" preserveAspectRatio="none" aria-hidden="true"><g fill="currentColor">' + bars + "</g></svg>";
+  }
+  function coverCard() {
+    return cards.filter(function (x) { return x.status !== "wishlist" && x.fav; })[0] ||
+      cards.filter(function (x) { return x.status !== "wishlist" && x.front; })[0];
+  }
+
+  /* ---------- mood: the whole site wears the era on screen, like a comeback re-skins everything ---------- */
+  var moodEl = null, moodKey = "";
+  function mood(c) {
+    var k = c ? concept(c.group, c.era) : null;
+    var word = c ? c.era : "binder";
+    var key = (k ? k.key : "") + "|" + word;
+    if (key === moodKey) return;
+    moodKey = key;
+    var a = k ? k.a : null, b = k ? k.b : null, cc = k ? k.c : null;
+    if (a) { root.style.setProperty("--sa", a); root.style.setProperty("--sb", b); root.style.setProperty("--sc", cc); }
+    else { root.style.removeProperty("--sa"); root.style.removeProperty("--sb"); root.style.removeProperty("--sc"); }
+    if (!moodEl) {
+      moodEl = el("div", "mood pat");
+      moodEl.setAttribute("aria-hidden", "true");
+      doc.body.insertBefore(moodEl, doc.body.firstChild);
+    }
+    moodEl.setAttribute("data-pat", k ? k.pat : "sparkle");
+    // rows of the era name, set huge: filled, outlined, filled... drifting in opposite directions
+    var type = el("div", "mood-type");
+    var reps = Math.max(3, Math.ceil(28 / Math.max(2, word.length)));
+    var line = new Array(reps + 1).join(word + " ✦ ");
+    for (var r = 0; r < 6; r++) {
+      var row = type.appendChild(el("div", "mood-row"));
+      row.appendChild(el("span", null, line));
+      row.appendChild(el("span", null, line));
+    }
+    moodEl.textContent = "";
+    moodEl.appendChild(type);
+  }
+  function moodForView() {
+    if (!cards.length) return mood(null);
+    if (view === 0) return mood(null); // the cover is hers, not an era's: accent colour, the word "binder"
+    var p = SPREAD.matches ? 2 * view - 1 : view;
+    var items = pages[p - 1] || pages[pages.length - 1] || [];
+    mood(items[0] || cards[0]);
+  }
+
   function cover() {
     var c = el("div", "page cover");
     c.setAttribute("aria-label", "Cover");
+    c.appendChild(el("div", "cover-foil"));
     c.appendChild(el("div", "cover-hinge"));
-    var bow = c.appendChild(el("div", "cover-bow")); bow.appendChild(el("i"));
     var body = c.appendChild(el("div", "cover-body"));
-    body.appendChild(el("h1", "tape cover-tape", title));
+    var h = body.appendChild(el("h1", "cover-title"));
+    var bits = title.split(" ");
+    var last = bits.pop();
+    if (bits.length) h.appendChild(el("span", "cover-title-small", bits.join(" ")));
+    h.appendChild(el("span", "cover-title-big", last));
     body.appendChild(el("p", "cover-sub", "poca, sleeved and sorted ♡"));
     var owned = cards.filter(function (x) { return x.status !== "wishlist"; }).length;
     var iso = cards.length - owned;
     if (cards.length) body.appendChild(el("p", "cover-count", owned + (owned === 1 ? " card" : " cards") + " sleeved" + (iso ? " · " + iso + " on the ISO list" : "")));
+    // a clear window pocket on the front, like real binders: shows a keep-forever card
+    var shown = coverCard();
+    if (shown) {
+      var win = c.appendChild(el("div", "cover-window"));
+      win.setAttribute("aria-hidden", "true");
+      var inner = win.appendChild(el("div", "cover-window-card"));
+      inner.appendChild(art(shown, false));
+      win.appendChild(el("div", "sleeve"));
+    }
+    var strip = c.appendChild(el("div", "cover-strip"));
+    strip.setAttribute("aria-hidden", "true");
+    strip.appendChild(el("span", "cover-code", "PC-" + ("00" + cards.length).slice(-3) + " · vol.1"));
+    strip.appendChild(el("span", "cover-bar")).innerHTML = barcode(title + cards.length);
     var deco = c.appendChild(el("div", "deco"));
     deco.setAttribute("aria-hidden", "true");
     deco.appendChild(el("div", "washi"));
     deco.appendChild(el("span", "poca-sticker", "포카"));
     deco.appendChild(el("div", "star-sticker")).innerHTML = STAR_SVG;
+    deco.appendChild(el("div", "heart-sticker")).innerHTML = HEART_SVG;
+    deco.appendChild(el("div", "bow-sticker")).innerHTML = BOW_SVG;
+    deco.appendChild(el("div", "spark-sticker s1")).innerHTML = SPARK_SVG;
+    deco.appendChild(el("div", "spark-sticker s2")).innerHTML = SPARK_SVG;
     c.appendChild(el("div", "shade"));
     c.addEventListener("click", function () { if (view === 0) turn(1); });
     return c;
@@ -399,6 +503,7 @@
     if (c.status === "wishlist") {
       b.classList.add("is-gap");
       var tpl = el("div", "gap-tpl");
+      paint(tpl, concept(c.group, c.era));
       tpl.appendChild(el("span", "gap-member", c.member));
       tpl.appendChild(el("span", "gap-era", c.era + (c.type !== "album" ? " · " + TYPES[c.type] : "")));
       card.appendChild(tpl);
@@ -449,6 +554,7 @@
     if (p.one) binder.appendChild(slot("l", p.one));
     else { binder.appendChild(slot("l", p.left)); binder.appendChild(slot("r", p.right)); }
     updateChrome();
+    if (state.route === "binder") moodForView();
   }
   function pageLabel() {
     var n = pageCount();
@@ -1061,9 +1167,9 @@
     doc.body.classList.toggle("on-cover", false);
     window.scrollTo(0, 0);
     if (!bd) $("nav-binder").href = "#" + hashFor("binder", true);
-    if (wl) { renderWishlist(); if (moveFocus) $("wishlist").focus({ preventScroll: true }); }
+    if (wl) { renderWishlist(); mood(cards.filter(function (c) { return c.status === "wishlist"; })[0] || cards[0]); if (moveFocus) $("wishlist").focus({ preventScroll: true }); }
     else if (al) { if (API.onAlbumShow) API.onAlbumShow(); if (moveFocus) $("album").focus({ preventScroll: true }); }
-    else if (gr) { if (API.onGroupsShow) API.onGroupsShow(); if (moveFocus) $("groups").focus({ preventScroll: true }); }
+    else if (gr) { mood(cards[0]); if (API.onGroupsShow) API.onGroupsShow(); if (moveFocus) $("groups").focus({ preventScroll: true }); }
     else {
       if (savedView !== null) { view = savedView; savedView = null; repaginate(null, true); }
       else repaginate(null, false, activeCount() > 0);
@@ -1073,7 +1179,7 @@
 
   // what album.js and groups.js need
   var API = window.BINDER = {
-    cards: cards, altText: altText, openCard: openCard,
+    cards: cards, altText: altText, openCard: openCard, concept: concept, paint: paint, mood: mood, svg: { star: STAR_SVG, heart: HEART_SVG, spark: SPARK_SVG },
     pocketCard: function (c) {
       var d = el("div", "album-face");
       d.appendChild(art(c, false)); d.appendChild(el("div", "sleeve")); d.appendChild(fxLayers(c.fav));

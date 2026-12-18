@@ -56,7 +56,9 @@ window.SITE = {
 ```
 
 - `name` is shown on the cover as "name's binder". Use a first name or a nickname, never a full name.
-- `accent` is the colour of the cover, buttons and filters. Pick any colour code, for example `"#E86A92"` (pink), `"#4F9BE8"` (blue) or `"#3BB58A"` (green). Everything else follows it.
+- `accent` is the colour of the cover and of the page behind it. Pick any colour code, for example `"#E86A92"` (pink), `"#4F9BE8"` (blue) or `"#3BB58A"` (green).
+
+Each era has its own look: colours, a pattern on its placeholder cards, and the colour the whole site turns while you're on its pages, with the era name drifting huge in the background. The look is picked automatically. To choose one, add the era to `window.ERAS` in `cards.js` with one of `dreamy`, `chrome`, `citrus`, `bluehour`, `cherry`, `mint`, `night` or `film`.
 
 ## Put it online for free
 

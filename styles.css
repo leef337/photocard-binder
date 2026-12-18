@@ -4,8 +4,16 @@
    binder, pockets, sleeve holo, open card, filters, wishlist, states.
    ===================================================================== */
 
+/* display type: Bagel Fat One by JAMO (OFL, see fonts/OFL.txt), self-hosted */
+@font-face {
+  font-family: "Bagel Fat One"; font-style: normal; font-weight: 400; font-display: swap;
+  src: url("fonts/bagel-fat-one-latin.woff2") format("woff2");
+}
+
 /* ---------- tokens ---------- */
 :root {
+  --font-display: "Bagel Fat One", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --holo: linear-gradient(115deg, #FFC9E3, #FFF1B8 22%, #C8F5E4 42%, #BFD9FF 62%, #E0C8FF 82%, #FFC9E3);
   /* the one colour to change (cards.js sets it from SITE.accent) */
   --accent: #9D8DF1;
 
@@ -260,7 +268,7 @@ body.card-open .bar { visibility: hidden; }
 }
 /* punched holes and rings on the ring side */
 .page::before {
-  content: ""; position: absolute; left: 7px; top: 0; bottom: 0; width: 9px;
+  content: ""; z-index: 1; position: absolute; left: 7px; top: 0; bottom: 0; width: 9px;
   background:
     radial-gradient(circle at 50% 50%, var(--desk) 0 3.6px, rgb(38 34 45 / .25) 4.2px, transparent 4.6px) 0 12% / 9px 9px no-repeat,
     radial-gradient(circle at 50% 50%, var(--desk) 0 3.6px, rgb(38 34 45 / .25) 4.2px, transparent 4.6px) 0 19% / 9px 9px no-repeat,
@@ -287,13 +295,28 @@ body.card-open .bar { visibility: hidden; }
   gap: var(--gap);
 }
 .page-foot {
-  position: absolute; left: 0; right: 0; bottom: 0; height: var(--foot);
-  display: flex; align-items: center; justify-content: center;
+  position: absolute; left: calc(var(--gutter) + var(--pad) - 4px); right: var(--pad); bottom: 0; height: var(--foot);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
   font: 600 var(--fs-tag)/1 var(--font-label); letter-spacing: .06em;
   color: var(--ink-3); font-variant-numeric: tabular-nums;
 }
+.page-num { flex: none; }
+/* index tabs: the eras on this page, in their concept colours */
+.page-eras { display: flex; gap: 4px; min-width: 0; overflow: hidden; }
+.era-tab {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font: 600 11px/1 var(--font-ui); letter-spacing: 0; color: var(--ink);
+  background: linear-gradient(160deg, var(--ca), var(--cb)); padding: 4px 8px 4px 7px; border-radius: 4px;
+  box-shadow: inset 3px 0 0 var(--cc), 0 1px 1px rgb(38 34 45 / .12);
+}
+/* the ring side of each page takes the colour of its first era */
+.page[style*="--ca"]::after {
+  content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--gutter) - 4px);
+  background: linear-gradient(180deg, var(--ca), var(--cb)); opacity: .75; pointer-events: none;
+  border-radius: 4px 0 0 4px; z-index: 0;
+}
 
-/* ---------- cover ---------- */
+/* ---------- cover: an album object in holo foil ---------- */
 .page.cover {
   background: var(--grain), var(--cover);
   background-size: 160px, auto;
@@ -303,42 +326,78 @@ body.card-open .bar { visibility: hidden; }
   padding: 0;
   cursor: pointer;
   overflow: visible;
+  isolation: isolate;
 }
 .page.cover::before { display: none; }
+/* iridescent foil: a fixed rainbow wash plus a slow sheen that sweeps across */
+.cover-foil {
+  position: absolute; inset: 0; border-radius: inherit; overflow: hidden; z-index: 0; pointer-events: none;
+  background: var(--holo); opacity: .55; mix-blend-mode: soft-light;
+}
+.cover-foil::before {
+  content: ""; position: absolute; inset: -20% -60%;
+  background: linear-gradient(105deg, transparent 38%, rgb(255 255 255 / .55) 46%, rgb(255 255 255 / .15) 52%, transparent 60%);
+  transform: translateX(-30%);
+  animation: foil-sweep 7s ease-in-out infinite;
+}
+.cover-foil::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(115deg, rgb(255 255 255 / .0) 0 10px, rgb(255 255 255 / .22) 10px 11px);
+}
+@keyframes foil-sweep { 0%, 15% { transform: translateX(-35%); } 60%, 100% { transform: translateX(35%); } }
 .cover-hinge {
-  position: absolute; top: 0; bottom: 0; left: 18px; width: 3px; background: var(--cover-deep);
+  position: absolute; top: 0; bottom: 0; left: 18px; width: 3px; background: var(--cover-deep); z-index: 1;
   box-shadow: -1px 0 0 rgb(0 0 0 / .08), 1px 0 0 rgb(255 255 255 / .35);
 }
-.cover-body { position: absolute; left: 44px; right: 24px; top: 22%; }
-.cover-tape { font-size: clamp(18px, 5.4vw, 26px); padding: 10px 16px; }
-.cover-sub { margin: 18px 0 4px; font-size: var(--fs-body); color: var(--ink); }
-.cover-count { margin: 0; font-size: var(--fs-small); color: var(--ink); font-variant-numeric: tabular-nums; }
-.cover-bow { position: absolute; left: 8px; top: calc(15.5% - 14px); width: 34px; height: 24px; }
-.cover-bow::before, .cover-bow::after {
-  content: ""; position: absolute; top: 4px; width: 15px; height: 10px; border-radius: 5px;
-  background: var(--cover-deep); box-shadow: inset 0 -1px 0 rgb(0 0 0 / .12);
+.cover-body { position: absolute; left: 40px; right: 20px; top: 16%; z-index: 2; }
+.cover-title { margin: 0; display: flex; flex-direction: column; align-items: flex-start; line-height: .9; transform: rotate(-4deg); transform-origin: 0 100%; }
+/* die-cut sticker lettering: dark ink with a thick white edge */
+.cover-title-big, .cover-title-small {
+  font-family: var(--font-display); font-weight: 400; color: var(--ink);
+  text-shadow:
+    3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff,
+    0 5px 6px rgb(38 34 45 / .25);
 }
-.cover-bow::before { left: 1px; transform: rotate(25deg); }
-.cover-bow::after { right: 1px; transform: rotate(-25deg); }
-.cover-bow i {
-  position: absolute; left: 13px; top: 5px; width: 8px; height: 9px; border-radius: 3px;
-  background: var(--cover-deep); box-shadow: 0 0 0 1px rgb(0 0 0 / .08);
+.cover-title-small { font-size: clamp(22px, 7vw, 34px); margin-left: 4px; }
+.cover-title-big { font-size: clamp(56px, 19vw, 96px); letter-spacing: -.01em; overflow-wrap: anywhere; max-width: 100%; }
+.cover-sub {
+  display: inline-block; margin: 22px 0 8px; padding: 6px 12px; border-radius: 999px;
+  background: #fff; color: var(--ink); font-size: var(--fs-small); font-weight: 600;
+  box-shadow: 0 1px 2px rgb(38 34 45 / .2);
 }
-.deco { position: absolute; right: 0; bottom: 0; width: 150px; height: 150px; pointer-events: none; }
+.cover-count { margin: 0; font-size: var(--fs-small); font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.cover-strip {
+  position: absolute; left: 40px; bottom: 18px; z-index: 2;
+  display: flex; flex-direction: column; gap: 4px; color: var(--ink);
+  background: #fff; padding: 6px 8px 5px; border-radius: 4px; box-shadow: 0 1px 2px rgb(38 34 45 / .2);
+}
+.cover-code { font: 600 10px/1 var(--font-label); letter-spacing: .08em; }
+.cover-bar svg { display: block; width: 92px; height: 20px; }
+.deco { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .washi {
-  position: absolute; right: 16px; bottom: 74px; width: 112px; height: 26px;
-  background: repeating-linear-gradient(45deg, rgb(255 255 255 / .35) 0 4px, transparent 4px 9px), var(--accent-tint-2);
-  opacity: .9; transform: rotate(9deg);
+  position: absolute; right: 8px; bottom: calc(12% + 37% - 22px); width: 96px; height: 24px;
+  background: repeating-linear-gradient(45deg, rgb(255 255 255 / .45) 0 4px, transparent 4px 9px), var(--holo);
+  opacity: .95; transform: rotate(9deg);
   clip-path: polygon(0 0, 4% 20%, 0 40%, 4% 60%, 0 80%, 4% 100%, 100% 100%, 96% 80%, 100% 60%, 96% 40%, 100% 20%, 96% 0);
 }
-.star-sticker {
-  position: absolute; right: -6px; bottom: 26px; width: 54px; height: 54px;
-  transform: rotate(-8deg);
-  filter: drop-shadow(0 1px 1.5px rgb(38 34 45 / .3));
+.star-sticker, .heart-sticker, .bow-sticker, .spark-sticker { position: absolute; filter: drop-shadow(0 1px 1.5px rgb(38 34 45 / .3)); }
+.star-sticker svg, .heart-sticker svg, .bow-sticker svg, .spark-sticker svg { display: block; width: 100%; height: 100%; }
+.star-sticker { right: -10px; bottom: calc(12% - 22px); width: 54px; height: 54px; transform: rotate(-8deg); }
+.heart-sticker { right: 22px; top: 7%; width: 44px; height: 44px; transform: rotate(12deg); }
+.bow-sticker { left: 4px; top: 4%; width: 58px; height: 40px; transform: rotate(-14deg); }
+.spark-sticker { filter: drop-shadow(0 0 3px rgb(255 255 255 / .9)); }
+.spark-sticker.s1 { right: 76px; top: 15%; width: 20px; height: 20px; }
+.spark-sticker.s2 { left: 46%; bottom: 40%; width: 14px; height: 14px; }
+/* clear window pocket on the cover */
+.cover-window {
+  position: absolute; right: 26px; bottom: 12%; height: 37%; aspect-ratio: 55 / 85; z-index: 2;
+  transform: rotate(5deg); border-radius: 6px;
+  background: rgb(255 255 255 / .35); box-shadow: 0 6px 14px -6px rgb(38 34 45 / .45), inset 0 0 0 1.5px rgb(255 255 255 / .8);
 }
-.star-sticker svg { width: 100%; height: 100%; }
+.cover-window-card { position: absolute; inset: 5px; container-type: size; }
+.cover-window .sleeve { inset: 0; }
 .poca-sticker {
-  position: absolute; right: 58px; bottom: 30px;
+  position: absolute; right: calc(26px + 37% * .38); bottom: calc(12% - 6px);
   background: #fff; color: var(--ink); border-radius: 6px;
   font-size: 12px; font-weight: 600; padding: 4px 7px; transform: rotate(4deg);
   box-shadow: 0 1px 2px rgb(38 34 45 / .25);
@@ -380,35 +439,82 @@ body.card-open .bar { visibility: hidden; }
 }
 .art img.is-loaded { opacity: 1; }
 
+/* placeholder: a made-up concept card in the era's colours and pattern */
 .ph {
-  position: absolute; inset: 0;
+  position: absolute; inset: 0; overflow: hidden;
   background:
-    linear-gradient(40deg, transparent 30%, rgb(255 255 255 / .25) 45%, transparent 60%),
+    linear-gradient(40deg, transparent 30%, rgb(255 255 255 / .3) 45%, transparent 60%),
     var(--grain),
-    linear-gradient(160deg, var(--a), var(--b));
+    linear-gradient(160deg, var(--ca, #F6D6E0), var(--cb, #E7C3D3));
   background-size: auto, 160px, auto;
   background-blend-mode: normal, soft-light, normal;
   container-type: inline-size;
   color: var(--ink);
 }
-.ph-text {
-  position: absolute; left: 8%; right: 8%; bottom: 7%;
-  display: flex; flex-direction: column; gap: .15em;
+.ph::before, .pat::before { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.pat[data-pat="stars"]::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M10 4c.5 3 2.5 5 5.5 5.5-3 .5-5 2.5-5.5 5.5-.5-3-2.5-5-5.5-5.5 3-.5 5-2.5 5.5-5.5zM30 24c.3 2 1.7 3.4 3.7 3.7-2 .3-3.4 1.7-3.7 3.7-.3-2-1.7-3.4-3.7-3.7 2-.3 3.4-1.7 3.7-3.7z' fill='%23fff' fill-opacity='.75'/%3E%3C/svg%3E") 0 0 / 22cqi 22cqi;
 }
-.ph-member { font-weight: 700; font-size: 14px; font-size: max(14px, 11cqi); line-height: 1.1; overflow-wrap: anywhere; }
-.ph-line { font-weight: 500; font-size: 11px; font-size: max(11px, 6.5cqi); line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.pat[data-pat="sparkle"]::before {
+  background:
+    radial-gradient(circle, rgb(255 255 255 / .9) 0 1px, transparent 1.6px) 0 0 / 9cqi 9cqi,
+    radial-gradient(circle, rgb(255 255 255 / .55) 0 1.5px, transparent 2.2px) 4cqi 6cqi / 17cqi 17cqi;
+}
+.pat[data-pat="dots"]::before { background: radial-gradient(circle, rgb(255 255 255 / .6) 0 30%, transparent 32%) 0 0 / 12cqi 12cqi; }
+.pat[data-pat="check"]::before { background: conic-gradient(rgb(255 255 255 / .38) 25%, transparent 0 50%, rgb(255 255 255 / .38) 0 75%, transparent 0) 0 0 / 16cqi 16cqi; }
+.pat[data-pat="grid"]::before {
+  background:
+    linear-gradient(rgb(255 255 255 / .45) 1px, transparent 1px) 0 0 / 10cqi 10cqi,
+    linear-gradient(90deg, rgb(255 255 255 / .45) 1px, transparent 1px) 0 0 / 10cqi 10cqi;
+}
+.pat[data-pat="hearts"]::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cpath d='M10 16s-6-3.7-6-8a3.4 3.4 0 0 1 6-2.2A3.4 3.4 0 0 1 16 8c0 4.3-6 8-6 8zM30 36s-4-2.5-4-5.4a2.3 2.3 0 0 1 4-1.5 2.3 2.3 0 0 1 4 1.5c0 2.9-4 5.4-4 5.4z' fill='%23fff' fill-opacity='.6'/%3E%3C/svg%3E") 0 0 / 24cqi 24cqi;
+}
+.pat[data-pat="chrome"]::before {
+  background:
+    linear-gradient(115deg, transparent 18%, rgb(255 255 255 / .9) 30%, transparent 37%, transparent 56%, rgb(255 255 255 / .7) 63%, transparent 69%),
+    linear-gradient(180deg, transparent 40%, rgb(90 98 118 / .35) 52%, transparent 64%),
+    var(--holo);
+  opacity: .62;
+}
+.pat[data-pat="film"]::before {
+  background:
+    linear-gradient(rgb(38 34 45 / .82) 0 0) 0 0 / 100% 7cqi no-repeat,
+    linear-gradient(rgb(38 34 45 / .82) 0 0) 0 100% / 100% 7cqi no-repeat,
+    radial-gradient(rgb(255 255 255 / .85) 0 1.4cqi, transparent 1.6cqi) 1.5cqi 0 / 7cqi 7cqi repeat-x;
+}
+.ph-text {
+  position: absolute; left: 7%; right: 7%; bottom: 7%;
+  display: flex; flex-direction: column; align-items: flex-start; gap: .35em;
+}
+[data-pat="film"] .ph-text { bottom: 12%; }
+.ph-member {
+  font-family: var(--font-display); font-weight: 400; font-size: 16px; font-size: max(16px, 15cqi);
+  line-height: 1; overflow-wrap: anywhere; color: var(--ink); max-width: 100%;
+  text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff, 1.4px 1.4px #fff, -1.4px -1.4px #fff, 1.4px -1.4px #fff, -1.4px 1.4px #fff;
+}
+.ph-label {
+  display: flex; flex-direction: column; max-width: 100%;
+  background: rgb(255 255 255 / .86); border-radius: 4px; padding: .3em .5em;
+  box-shadow: 0 1px 2px rgb(38 34 45 / .15);
+}
+.ph-line { font-weight: 600; font-size: 11px; font-size: max(11px, 6.2cqi); line-height: 1.2; color: var(--ink); overflow-wrap: anywhere; }
+.ph-era { font-weight: 500; color: var(--ink-2); }
 .ph-tag {
-  position: absolute; right: 6%; top: 4.5%;
-  background: rgb(255 255 255 / .7); border-radius: 999px;
+  position: absolute; right: 6%; top: 5%; z-index: 1;
+  background: var(--ink); color: #fff; border-radius: 999px;
   font: 650 9px/1 var(--font-ui); font-size: max(9px, 6cqi); letter-spacing: .04em;
   padding: .45em .7em;
 }
+[data-pat="film"] .ph-tag { top: 10%; }
 
 /* wishlist gap: an empty sleeve with a printed template */
 .gap-tpl {
   position: absolute; inset: 0; border-radius: var(--r-card);
-  border: 1.5px dashed rgb(38 34 45 / .25);
-  background: color-mix(in srgb, var(--accent-tint) 50%, transparent);
+  border: 2px dashed var(--cc, rgb(38 34 45 / .25));
+  background:
+    repeating-linear-gradient(135deg, transparent 0 9px, rgb(255 255 255 / .5) 9px 10px),
+    color-mix(in srgb, var(--ca, var(--accent-tint)) 55%, var(--page));
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
   text-align: center; padding: 10%;
   color: var(--ink-3);
@@ -647,7 +753,7 @@ body.card-open .bar { visibility: hidden; }
 
 .card-side { width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 10px; }
 .card-meta { opacity: 1; }
-.card-title { margin: 0; font-size: var(--fs-h); font-weight: 650; line-height: 1.25; }
+.card-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 24px; line-height: 1.1; letter-spacing: .01em; }
 .card-sub { margin: 2px 0 6px; font-size: var(--fs-small); }
 .card-dl {
   margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 12px;
@@ -703,7 +809,10 @@ body.card-open .bar { visibility: hidden; }
 
 /* ---------- wishlist ---------- */
 .wishlist { padding: 8px 16px calc(120px + var(--safe-b)); max-width: 1072px; margin: 0 auto; outline: none; }
-.wishlist-title { margin: 8px 0 6px; font-size: 28px; font-weight: 700; line-height: 1.15; }
+.wishlist-title {
+  margin: 12px 0 8px; font-family: var(--font-display); font-weight: 400; font-size: clamp(34px, 10vw, 48px); line-height: 1; color: var(--ink);
+  text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff, 1.4px 1.4px #fff, -1.4px -1.4px #fff, 1.4px -1.4px #fff, -1.4px 1.4px #fff, 0 4px 0 var(--accent-tint-2);
+}
 .wishlist-intro { margin: 0 0 16px; max-width: 34ch; color: var(--ink-2); }
 .copy-wrap {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 15;
@@ -743,7 +852,7 @@ body.card-open .bar { visibility: hidden; }
 }
 .album-inside {
   position: absolute; inset: 0; border-radius: 6px;
-  background: var(--grain), var(--accent-tint-2); background-size: 160px, auto;
+  background: var(--grain), linear-gradient(160deg, var(--cb, var(--accent-tint-2)), var(--ca, var(--accent-tint-2))); background-size: 160px, auto;
   box-shadow: var(--sh-cover);
 }
 /* the cover has two faces so it visibly hangs open instead of vanishing */
@@ -758,25 +867,29 @@ body.card-open .bar { visibility: hidden; }
   backface-visibility: hidden; -webkit-backface-visibility: hidden;
 }
 .album-cover::before {
-  background: linear-gradient(135deg, var(--cover-deep), var(--cover) 60%, var(--accent-tint));
+  background:
+    linear-gradient(115deg, transparent 30%, rgb(255 255 255 / .55) 42%, transparent 52%),
+    var(--holo) center / 220% 220%,
+    linear-gradient(135deg, var(--cb, var(--cover-deep)), var(--ca, var(--cover)));
+  background-blend-mode: normal, soft-light, normal;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / .35);
 }
 .album-cover::after {
   transform: rotateY(180deg);
-  background: var(--grain), var(--accent-tint-2); background-size: 160px, auto;
+  background: var(--grain), linear-gradient(200deg, var(--ca, var(--accent-tint-2)), var(--cb, var(--accent-tint-2))); background-size: 160px, auto;
   box-shadow: inset 0 0 0 1px rgb(38 34 45 / .12), inset -10px 0 14px -10px rgb(38 34 45 / .25);
 }
 .album-label, .album-wrap { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .album-label {
   position: relative;
   background: #fff; color: var(--ink); border-radius: 6px; padding: 5px 9px;
-  font: 600 13px/1 var(--font-ui); box-shadow: 0 1px 2px rgb(38 34 45 / .25); transform: translateZ(2px) rotate(-3deg);
+  font: 400 16px/1 var(--font-display); letter-spacing: .01em; box-shadow: 0 1px 2px rgb(38 34 45 / .25); transform: translateZ(2px) rotate(-3deg);
 }
 /* shrink wrap: one diagonal highlight and a crinkle at the corner */
 .album-wrap {
   position: absolute; inset: 0; border-radius: 6px; pointer-events: none;
   background:
-    linear-gradient(120deg, transparent 30%, rgb(255 255 255 / .45) 38%, transparent 46%),
+    linear-gradient(120deg, transparent 30%, rgb(255 255 255 / .32) 38%, transparent 46%),
     linear-gradient(120deg, transparent 62%, rgb(255 255 255 / .2) 66%, transparent 70%),
     radial-gradient(circle at 96% 4%, rgb(255 255 255 / .6), transparent 12%);
   transform: translateZ(1px);
@@ -846,6 +959,7 @@ body.card-open .bar { visibility: hidden; }
   .leaf.from-l { transform-origin: calc(100% + var(--spine) / 2) 50%; }
   .page { padding-left: var(--pad); }
   .page::before { display: none; }
+  .page[style*="--ca"]::after { width: auto; right: 0; bottom: auto; height: 6px; border-radius: 14px 14px 0 0; }
   .slot-l .page { border-radius: 14px 4px 4px 14px; }
   .rings { display: none; }
   .spine {
@@ -920,6 +1034,7 @@ body.card-open .bar { visibility: hidden; }
   *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; }
   .fx { --mx: 30 !important; --my: 18 !important; --t: .3 !important; }
   .tilt { transform: none !important; }
+  .cover-foil::before { animation: none; transform: none; }
   .card-stage { cursor: default; }
   .art img { opacity: 1; }
 }
@@ -932,7 +1047,8 @@ body.card-open .bar { visibility: hidden; }
   .note-card { border: 1px solid var(--ink); }
 }
 @media (forced-colors: active) {
-  .fx, .sleeve, .deco, .cover-bow, .rings, .page::before { display: none; }
+  .fx, .sleeve, .deco, .cover-bow, .rings, .page::before, .page::after, .cover-foil, .ph::before { display: none; }
+  .era-tab { border: 1px solid CanvasText; }
   .chip[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
 }
 
@@ -969,3 +1085,198 @@ a.mem-name { color: var(--accent-ink); text-decoration: underline; text-underlin
 /* three header links fit on a 360 px phone */
 @media (max-width: 400px) { .top-link { padding: 0 7px; min-width: 44px; justify-content: center; } .top { padding-left: 12px; padding-right: 6px; } }
 @media (max-width: 340px) { .tape { letter-spacing: .04em; padding: 6px 8px; } .top-link { padding: 0 4px; font-size: 13px; } }
+
+/* ---------- k-pop pass: header foil line, groups ---------- */
+.top { box-shadow: none; }
+.top::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; background: var(--holo); pointer-events: none; }
+.grp { position: relative; overflow: hidden; padding-top: 26px; }
+.grp::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 10px;
+  background: linear-gradient(90deg, var(--ca, var(--accent-tint)), var(--cb, var(--accent-tint-2)), var(--ca, var(--accent-tint)));
+}
+.grp-name {
+  font-family: var(--font-display); font-weight: 400; font-size: clamp(28px, 8vw, 38px); line-height: 1.05; overflow-wrap: anywhere;
+}
+.mem.has {
+  border: 2px solid transparent;
+  background: linear-gradient(var(--accent-tint), var(--accent-tint)) padding-box, var(--holo) border-box;
+}
+.era-bar i { background: linear-gradient(90deg, var(--cb, var(--accent-ink)), var(--cc, var(--accent-ink))); }
+.era-name::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 8px; vertical-align: -1px;
+  background: linear-gradient(160deg, var(--ca), var(--cb)); box-shadow: inset 0 0 0 1.5px var(--cc);
+}
+.era-full {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px;
+  background: var(--holo); color: var(--ink); font-weight: 600;
+}
+.era-full svg { width: 12px; height: 12px; }
+.era-full svg path { fill: var(--ink); }
+@media (forced-colors: active) { .top::after, .grp::before { display: none; } }
+
+/* sealed album: printed with its era, in the era's concept */
+.album-print {
+  position: absolute; inset: 0; border-radius: 6px; overflow: hidden; container-type: inline-size;
+  display: flex; flex-direction: column; justify-content: flex-start; padding: 16px 16px 0;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; transform: translateZ(.5px);
+  color: var(--ink);
+}
+.album-print b, .album-print span { position: relative; overflow-wrap: anywhere; }
+.album-print b {
+  font: 400 clamp(26px, 15cqi, 44px)/1 var(--font-display);
+  text-shadow: 2px 0 #fff, -2px 0 #fff, 0 2px #fff, 0 -2px #fff, 1.4px 1.4px #fff, -1.4px -1.4px #fff, 1.4px -1.4px #fff, -1.4px 1.4px #fff;
+}
+.album-print span {
+  align-self: flex-start; margin-top: 8px; padding: 4px 8px; border-radius: 4px;
+  background: rgb(255 255 255 / .86); font-size: var(--fs-small); font-weight: 600;
+}
+
+/* =====================================================================
+   site shell: the site wears the era.
+   one rule, two materials. the binder and cards are objects (soft light,
+   real shadows). everything that is interface is a sticker: ink outline,
+   flat fill, a hard shadow in the era colour. the page itself takes the
+   colour of the era on screen, with the era name set huge behind it,
+   the way a comeback re-skins a group's whole site.
+   ===================================================================== */
+@property --sa { syntax: "<color>"; inherits: true; initial-value: #E6E1FB; }
+@property --sb { syntax: "<color>"; inherits: true; initial-value: #CFC7F6; }
+@property --sc { syntax: "<color>"; inherits: true; initial-value: #51487B; }
+:root {
+  --sa: var(--accent-tint); --sb: var(--accent-tint-2); --sc: var(--accent-ink);
+  --desk: var(--sa); --desk-hi: var(--sa);
+  --line: 2px solid var(--ink);
+  --pop: 0 4px 0 var(--ink);
+  transition: --sa .8s ease, --sb .8s ease, --sc .8s ease;
+}
+body { background: var(--sa); isolation: isolate; }
+
+/* the field: era gradient, the era's pattern blown up, and the era name in drifting rows */
+.mood {
+  position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  container-type: inline-size;
+  background:
+    radial-gradient(70% 55% at 88% 0%, rgb(255 255 255 / .6), transparent 70%),
+    radial-gradient(60% 50% at 0% 100%, rgb(255 255 255 / .35), transparent 70%),
+    linear-gradient(165deg, var(--sa) 5%, var(--sb) 75%);
+}
+.mood::before { opacity: .55; }
+.mood[data-pat="film"]::before, .mood[data-pat="chrome"]::before { display: none; }
+.mood-type {
+  position: absolute; left: -20%; right: -20%; top: 50%;
+  transform: translateY(-50%) rotate(-7deg);
+  display: flex; flex-direction: column; align-items: flex-start;
+}
+.mood-row {
+  display: flex; width: max-content; white-space: nowrap;
+  font: 400 clamp(92px, max(17vw, 12vh), 300px)/.9 var(--font-display);
+  color: rgb(255 255 255 / .78);
+  animation: mood-drift 140s linear infinite;
+}
+.mood-row:nth-child(even) {
+  color: transparent; -webkit-text-stroke: 2.5px color-mix(in srgb, var(--sc) 45%, transparent);
+  animation-direction: reverse; margin-left: -30vw;
+}
+.mood-row:nth-child(3n) { color: color-mix(in srgb, var(--sc) 22%, transparent); }
+.mood-row span { padding-right: .3em; }
+@keyframes mood-drift { to { transform: translateX(-50%); } }
+
+/* header: an ink band with a holo name sticker and pill links */
+.top { background: var(--ink); color: #fff; }
+.top .tape {
+  background: var(--holo); color: var(--ink); text-shadow: none;
+  font: 400 15px/1 var(--font-display); letter-spacing: .02em; padding: 7px 12px 6px;
+}
+.top-link {
+  color: #fff; text-decoration: none; border-radius: 999px; padding: 0 14px;
+  font: 400 15px/1 var(--font-display); letter-spacing: .01em;
+  transition: background-color .15s ease, color .15s ease;
+}
+.top-link:hover { background: var(--sa); color: var(--ink); }
+.top :focus-visible { outline-color: #fff; }
+@media (max-width: 400px) { .top-link { padding: 0 8px; font-size: 14px; } .top .tape { font-size: 14px; padding: 6px 9px 5px; } }
+@media (max-width: 340px) { .top-link { padding: 0 5px; font-size: 13px; } .top .tape { font-size: 13px; padding: 6px 7px 5px; } }
+
+/* buttons: ink stickers with a hard shadow in the era colour */
+.btn-fill {
+  background: var(--ink); color: #fff; border-radius: 999px;
+  font: 400 16px/1.1 var(--font-display); letter-spacing: .01em;
+  box-shadow: 0 4px 0 var(--sc);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.btn-fill:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--sc); }
+.bar-open, .copy-btn, .album-actions .btn { font-size: 18px; }
+.side-nav {
+  background: var(--ink); box-shadow: 0 4px 0 var(--sc);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+.side-nav svg { stroke: #fff; stroke-width: 2.5; }
+.side-nav:not(:disabled):hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--sc); }
+.side-nav:focus-visible { outline-color: var(--ink); }
+.side-nav:disabled { opacity: .25; }
+
+/* bottom bar (phone, tablet): an ink strip; the open button is holo */
+.bar { background: var(--ink); color: #fff; box-shadow: 0 -4px 0 var(--sc); }
+.bar .btn-ghost { color: #fff; font-weight: 700; }
+.bar .btn-ghost:disabled { color: #fff; opacity: .35; }
+.bar .bar-count { color: rgb(255 255 255 / .85); }
+.bar :focus-visible { outline-color: #fff; }
+.bar .bar-open { background: var(--holo); color: var(--ink); box-shadow: 0 4px 0 #fff3; }
+.bar .bar-open:focus-visible { outline-color: #fff; }
+@media (min-width: 720px) and (min-height: 560px) {
+  .bar { box-shadow: 0 4px 0 var(--sc); }
+}
+@media (min-width: 1024px) and (min-height: 560px) {
+  .bar { background: transparent; box-shadow: none; color: var(--ink); }
+  .bar .bar-count { color: var(--ink); background: rgb(255 255 255 / .8); border: var(--line); border-radius: 999px; padding: 6px 14px; font-weight: 600; }
+  .bar .bar-open { border: var(--line); box-shadow: var(--pop); }
+  .bar .bar-open:focus-visible { outline-color: var(--ink); }
+}
+
+/* filters: a sticker panel */
+.filters-title { font: 400 26px/1 var(--font-display); margin-top: 14px; }
+.f-group legend { font: 700 12px/1.2 var(--font-label); letter-spacing: .1em; text-transform: lowercase; color: var(--ink); }
+.chip { background: #fff; border: 1.5px solid rgb(38 34 45 / .5); font-weight: 600; }
+.chip:hover { background: var(--sa); border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: 0 3px 0 var(--sc); }
+.filters { border-top: var(--line); }
+@media (min-width: 1024px) and (min-height: 560px) {
+  .filters { border: var(--line); border-radius: 20px; box-shadow: 0 6px 0 var(--sc); background: rgb(255 255 255 / .94); }
+  .filters-foot { border-top-color: rgb(38 34 45 / .15); }
+}
+
+/* page heads on wishlist and groups: poster scale */
+.wishlist-title {
+  font-size: clamp(60px, 18vw, 128px); line-height: .92; margin: 20px 0 14px; letter-spacing: -.01em;
+  text-shadow: 3px 0 #fff, -3px 0 #fff, 0 3px #fff, 0 -3px #fff, 2px 2px #fff, -2px -2px #fff, 2px -2px #fff, -2px 2px #fff, 0 8px 0 var(--sc);
+}
+.wishlist-intro, .groups-intro {
+  display: inline-block; color: var(--ink); font-weight: 500;
+  background: #fff; border: var(--line); border-radius: 14px; padding: 8px 14px; box-shadow: var(--pop);
+  margin-bottom: 24px;
+}
+.copy-wrap { background: linear-gradient(transparent, var(--sb) 45%); }
+.wl-head {
+  display: inline-block; margin: 0 0 14px; padding: 6px 14px; border-radius: 999px;
+  background: #fff; border: var(--line); color: var(--ink); font: 400 15px/1.2 var(--font-display);
+}
+.wl-cap span { color: var(--ink); }
+.wl-cap { background: rgb(255 255 255 / .82); border-radius: 10px; padding: 6px 8px; }
+
+/* groups: each group a sticker panel, shadowed in its own era colour */
+.grp { border: var(--line); border-radius: 20px; box-shadow: 0 6px 0 var(--cc, var(--sc)); margin-bottom: 28px; }
+.grp::before { height: 14px; border-bottom: var(--line); }
+.groups-src { color: var(--ink); background: rgb(255 255 255 / .8); border-radius: 10px; padding: 4px 10px; display: inline-block; }
+.album-empty { color: var(--ink); }
+.album-reveal { font: 400 20px/1.2 var(--font-display); }
+.album-reveal:not(:empty) { background: #fff; border: var(--line); border-radius: 999px; padding: 6px 16px; display: inline-block; box-shadow: var(--pop); }
+
+@media (prefers-reduced-motion: reduce) {
+  .mood-row { animation: none; }
+  :root { transition: none; }
+}
+@media (forced-colors: active) {
+  .mood { display: none; }
+  .btn-fill, .side-nav, .bar .bar-open { border: 2px solid ButtonText; }
+}
+@media print { .mood { display: none; } }

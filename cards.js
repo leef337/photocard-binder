@@ -82,6 +82,18 @@ window.GROUPS = {
 };
 
 /* ---------------------------------------------------------------------
+   6. ERA LOOKS (optional)
+   ---------------------------------------------------------------------
+   every era gets a look: its colours, pattern, and the colour the whole
+   site turns when you're on its pages. it's picked automatically. to
+   choose one yourself, put the era name and one of these:
+   dreamy, chrome, citrus, bluehour, cherry, mint, night, film
+*/
+window.ERAS = {
+  // "Starfall": "night",
+};
+
+/* ---------------------------------------------------------------------
    THE LIST
    the cards below are made-up samples so the site has something to
    show. delete them and add your own.
