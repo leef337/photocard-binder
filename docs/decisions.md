@@ -25,5 +25,5 @@ Choices made without asking, and deviations from the briefs. Newest last.
 - **Dialog fallback for browsers without `<dialog>` removed** (iOS < 15.4); it could not close.
 - **Gyro button label** is "phone tilt" (culture review), to fit one line at 390 px.
 - **Turn engine kept as a rAF tween**, not rewritten as WAAPI. See size note.
-- **Known deviation, app size:** `app.js` is about 50 KB unminified against the 30 KB aim. The code reviewer estimated 8 to 10 KB of trims, and that reaching 30 KB would need a rewrite of the page-turn engine. I chose working, reviewed behaviour over the rewrite. Gzipped it is well under 15 KB, and no time is spent on long tasks (checked at 6× CPU throttle).
+- **Known deviation, app size:** `app.js` is about 50 KB unminified against the 30 KB aim. The code reviewer estimated 8 to 10 KB of trims, and that reaching 30 KB would need a rewrite of the page-turn engine. I chose working, reviewed behaviour over the rewrite. Gzipped it is about 14.6 KB, and no time is spent on long tasks (checked at 6× CPU throttle).
 - Spread page turn "mirrored page" (design review) checked at small and large angles: the leaf shows the right faces. It was the edge-on frame. No change.
