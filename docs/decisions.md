@@ -17,3 +17,13 @@ Choices made without asking, and deviations from the briefs. Newest last.
 - **Wishlist and route links** are plain `href="#wishlist"` links (they add a history entry, so the phone's back button returns to the binder). Filter changes use `location.replace`, so they don't.
 - **Placeholder tint** hashes `group + era` (design), not group only (tech plan).
 - **Test photos** in `tools/test/fixtures/` are abstract ImageMagick shapes, no people, used only by the screenshot script. Shipped `cards/` is empty.
+
+## Review round 1 (fixes)
+- **Holo bug found in review:** the thin-film layers were never positioned (zero height), and `isolation` plus containment on `.fx` stopped every layer blending with the photo. Fixed: layers blend with the photo (`overlay`), offsets in card units (`cqw`/`cqh`, container on the card face), finer bands. The star sleeve is bright only where the light falls.
+- **Wishlist ignores binder filters**, and "copy link" always copies a bare `#wishlist` (culture review: family must see the whole list). Captions use plain words for family ("pre-order gift from …", "event card, not sold in shops").
+- **Re-pagination cancels a page turn in flight** (generation counter), fixing a corrupted page count after filtering mid-turn.
+- **Dialog fallback for browsers without `<dialog>` removed** (iOS < 15.4); it could not close.
+- **Gyro button label** is "phone tilt" (culture review), to fit one line at 390 px.
+- **Turn engine kept as a rAF tween**, not rewritten as WAAPI. See size note.
+- **Known deviation, app size:** `app.js` is about 50 KB unminified against the 30 KB aim. The code reviewer estimated 8 to 10 KB of trims, and that reaching 30 KB would need a rewrite of the page-turn engine. I chose working, reviewed behaviour over the rewrite. Gzipped it is well under 15 KB, and no time is spent on long tasks (checked at 6× CPU throttle).
+- Spread page turn "mirrored page" (design review) checked at small and large angles: the leaf shows the right faces. It was the edge-on frame. No change.

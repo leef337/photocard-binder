@@ -26,6 +26,7 @@ window.SITE = {
    { id: "001", member: "", group: "", era: "", status: "owned" },
 
    id      a number in quotes, three digits, never used twice: "001", "002" ...
+           copied a line? change its id first.
    member  who is on the card. write "OT" for a whole-group card
    group   the group's name, spelled the way you like it
    era     the album or comeback the card is from

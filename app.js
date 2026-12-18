@@ -17,7 +17,6 @@
   // motion numbers from the design brief
   var TILT_MAX = 14, HOVER_MAX = 6, SMOOTH = 0.18;
   var LOCK_PX = 10, COMMIT_FRACTION = 0.3, COMMIT_VELOCITY = 0.45, CLICK_SLOP = 6;
-  var EASE_TURN = "cubic-bezier(.22,.75,.25,1)", EASE_BACK = "cubic-bezier(.2,.8,.2,1)";
 
   var doc = document, root = doc.documentElement;
   var $ = function (id) { return doc.getElementById(id); };
@@ -97,7 +96,7 @@
   function typeWords(c) { return TYPES[c.type]; }
   function altText(c, back) {
     var s = memberWords(c) + ", " + c.group + ", " + c.era + " " + typeWords(c) +
-      (c.version ? ", " + c.version : "") + (c.shop ? ", " + c.shop + (c.type === "pob" ? " POB" : "") : "") +
+      (c.version ? ", " + c.version : "") + (c.shop ? ", " + c.shop : "") +
       ". " + STATUS_ALT[c.status] + ".";
     if (back) return "Back of " + s;
     return (c.front ? "" : "Placeholder card: ") + s;
@@ -158,28 +157,24 @@
   var view = 0, pages = [], lastHash = null;
 
   function parseHash() {
-    var h = location.hash.slice(1), q;
-    try { h = decodeURI(h); } catch (e) { h = ""; }
-    q = h.indexOf("?");
-    var path = (q < 0 ? h : h.slice(0, q)) || "binder";
-    var params = {};
+    var h = location.hash.slice(1), q = h.indexOf("?");
+    var path = q < 0 ? h : h.slice(0, q), params = {};
+    if (path && path !== "binder" && path !== "wishlist") return false; // e.g. the skip link
     if (q >= 0) h.slice(q + 1).split("&").forEach(function (kv) {
-      var i = kv.indexOf("="); if (i > 0) {
-        try { params[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* ignore bad values */ }
-      }
+      var i = kv.indexOf("=");
+      try { if (i > 0) params[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); } catch (e) { /* ignore bad values */ }
     });
     state.route = path === "wishlist" ? "wishlist" : "binder";
-    state.group = has("group", params.group) ? params.group : "";
-    state.member = has("member", params.member) ? params.member : "";
-    state.era = has("era", params.era) ? params.era : "";
+    if (state.route === "wishlist") return true; // the wishlist ignores binder filters
+    ["group", "member", "era"].forEach(function (k) { state[k] = has(k, params[k]) ? params[k] : ""; });
     state.status = STATUS[params.status] ? params.status : "";
-    if (state.route === "wishlist") state.status = "";
+    return true;
   }
   function has(field, v) { return v && cards.some(function (c) { return c[field] === v; }); }
   function hashFor(route, includeFilters) {
     var parts = [];
-    if (includeFilters) ["group", "member", "era", "status"].forEach(function (k) {
-      if (state[k] && !(route === "wishlist" && k === "status")) parts.push(k + "=" + encodeURIComponent(state[k]));
+    if (includeFilters && route === "binder") ["group", "member", "era", "status"].forEach(function (k) {
+      if (state[k]) parts.push(k + "=" + encodeURIComponent(state[k]));
     });
     return route + (parts.length ? "?" + parts.join("&") : "");
   }
@@ -192,9 +187,9 @@
   window.addEventListener("hashchange", function () {
     if (lastHash !== null && location.hash.slice(1) === lastHash) { lastHash = null; return; }
     var was = state.route;
-    parseHash();
-    if (state.route !== was || state.route === "wishlist") showRoute(true);
-    else { buildFilters(); repaginate(null, true); }
+    if (!parseHash()) return;
+    if (state.route !== was) showRoute(true);
+    else if (state.route === "binder") { buildFilters(); repaginate(null, true); }
   });
 
   function matches(c, ignore) {
@@ -233,7 +228,7 @@
     var focusText = filtersEl.contains(doc.activeElement) && doc.activeElement.classList.contains("chip") ?
       doc.activeElement.closest("fieldset").firstChild.textContent + "|" + doc.activeElement.textContent.replace("✓", "") : null;
     // narrow member and era to what exists under the current group (and member)
-    var members = distinct("member", ["group"]), eras = distinct("era", ["group", "member"]);
+    var members = distinct("member", ["group"]).sort(function (a, b) { return (a === "OT") - (b === "OT"); }), eras = distinct("era", ["group", "member"]);
     if (state.member && members.indexOf(state.member) < 0) state.member = "";
     if (state.era && eras.indexOf(state.era) < 0) state.era = "";
     filtersBody.textContent = "";
@@ -297,7 +292,7 @@
   (function () {
     var y0 = null, t0 = 0, dy = 0;
     filtersEl.addEventListener("pointerdown", function (e) {
-      if (!filtersEl.classList.contains("is-open") || e.target.closest(".filters-body")) return;
+      if (e.pointerType === "mouse" || !filtersEl.classList.contains("is-open") || e.target.closest(".filters-body")) return;
       y0 = e.clientY; t0 = e.timeStamp; dy = 0;
     });
     filtersEl.addEventListener("pointermove", function (e) {
@@ -334,6 +329,9 @@
   function viewCount() { return SPREAD.matches ? 1 + Math.ceil(pageCount() / 2) : 1 + pageCount(); }
 
   function repaginate(anchorKey, keepView, toFirst) {
+    gen++; busy = false; queued = 0;
+    if (g && g.raf) cancelAnimationFrame(g.raf);
+    g = null;
     list = filtered();
     pages = [];
     for (var i = 0; i < list.length; i += 4) pages.push(list.slice(i, i + 4));
@@ -351,21 +349,30 @@
 
   function sheetFor(p) {
     // p: 0 = cover, 1..n = pages, beyond = blank refill
-    var page = el("section", "page");
+    var page = el("div", "page");
     if (p === 0) return cover();
-    page.setAttribute("aria-label", "Page " + p + " of " + pageCount());
+    if (p <= pageCount()) { page.setAttribute("role", "group"); page.setAttribute("aria-label", "Page " + p + " of " + pageCount()); }
     page.appendChild(el("div", "rings")).innerHTML = "<i></i><i></i><i></i>";
     var grid = el("div", "pockets");
     var items = pages[p - 1] || [];
     for (var i = 0; i < 4; i++) grid.appendChild(items[i] ? pocket(items[i]) : emptyPocket());
-    if (p === 1 && !list.length) grid.firstChild.appendChild(noteCard(!cards.length));
+    if (p === 1 && !list.length) {
+      grid.firstChild.removeAttribute("aria-hidden");
+      grid.firstChild.appendChild(noteCard(!cards.length));
+      if (cards.length) {
+        var third = grid.children[2], b = el("button", "btn btn-fill note-clear", "clear filters");
+        third.removeAttribute("aria-hidden"); b.type = "button";
+        b.addEventListener("click", function () { $("filters-clear").click(); });
+        third.appendChild(b);
+      }
+    }
     page.appendChild(grid);
     if (p <= pageCount()) page.appendChild(el("div", "page-foot", p + " / " + pageCount()));
     page.appendChild(el("div", "shade"));
     return page;
   }
   function cover() {
-    var c = el("section", "page cover");
+    var c = el("div", "page cover");
     c.setAttribute("aria-label", "Cover");
     c.appendChild(el("div", "cover-hinge"));
     var bow = c.appendChild(el("div", "cover-bow")); bow.appendChild(el("i"));
@@ -374,7 +381,7 @@
     body.appendChild(el("p", "cover-sub", "poca, sleeved and sorted ♡"));
     var owned = cards.filter(function (x) { return x.status !== "wishlist"; }).length;
     var iso = cards.length - owned;
-    if (cards.length) body.appendChild(el("p", "cover-count", owned + " cards sleeved · " + iso + " on the ISO list"));
+    if (cards.length) body.appendChild(el("p", "cover-count", owned + (owned === 1 ? " card" : " cards") + " sleeved" + (iso ? " · " + iso + " on the ISO list" : "")));
     var deco = c.appendChild(el("div", "deco"));
     deco.setAttribute("aria-hidden", "true");
     deco.appendChild(el("div", "washi"));
@@ -393,7 +400,7 @@
       b.classList.add("is-gap");
       var tpl = el("div", "gap-tpl");
       tpl.appendChild(el("span", "gap-member", c.member));
-      tpl.appendChild(el("span", "gap-era", c.era));
+      tpl.appendChild(el("span", "gap-era", c.era + (c.type !== "album" ? " · " + TYPES[c.type] : "")));
       card.appendChild(tpl);
       card.appendChild(el("span", "tag tag-status tag-iso", "ISO"));
     } else {
@@ -416,15 +423,7 @@
   }
   function noteCard(emptyCollection) {
     var n = el("div", "note-card");
-    n.appendChild(el("p", null, emptyCollection ? "no cards sleeved yet. the first pull goes in pocket one." :
-      "nothing in this combo. try another member or era."));
-    n.firstChild.style.margin = 0;
-    if (!emptyCollection) {
-      var wrap = n.appendChild(el("div", "note-actions"));
-      var b = wrap.appendChild(el("button", "btn btn-fill", "clear filters"));
-      b.type = "button";
-      b.addEventListener("click", function () { $("filters-clear").click(); });
-    }
+    n.appendChild(el("p", null, emptyCollection ? "no cards sleeved yet. the first pull goes in pocket one." : "nothing in this combo."));
     return n;
   }
 
@@ -460,6 +459,7 @@
   }
   function updateChrome() {
     var onCover = view === 0;
+    doc.body.classList.toggle("on-cover", onCover && state.route === "binder");
     $("bar-open").hidden = !onCover;
     $("bar-pages").hidden = onCover;
     $("bar-count").textContent = pageLabel();
@@ -467,11 +467,10 @@
     $("bar-next").disabled = view >= viewCount() - 1;
     $("side-prev").disabled = view === 0;
     $("side-next").disabled = view >= viewCount() - 1;
-    if (RAIL.matches && !onCover) { $("bar-pages").hidden = false; }
   }
 
   /* ---------- page turning ---------- */
-  var busy = false, queued = 0, live = null;
+  var busy = false, queued = 0, gen = 0, g = null;
   function pageWidth() { return binder.querySelector(".slot").offsetWidth; }
 
   // build the turning leaf for a move from view to view+dir. returns null at the ends.
@@ -484,7 +483,7 @@
     leaf.inert = true; leaf.setAttribute("aria-hidden", "true");
     var a0, a1, under;
     if (!spread) {
-      var reverse = el("section", "page"); reverse.appendChild(el("div", "shade"));
+      var reverse = el("div", "page"); reverse.appendChild(el("div", "shade"));
       if (dir > 0) { under = slot("l", nxt.one); front.appendChild(cur.one); a0 = 0; a1 = -180; }
       else { under = slot("l", cur.one); front.appendChild(nxt.one); a0 = -180; a1 = 0; }
       back.appendChild(reverse);
@@ -523,10 +522,11 @@
     t.us.style.opacity = 0.25 * (1 - p);
   }
   function finishTurn(t, commit, ms, ease, done) {
-    var from = t.p, to = commit ? 1 : 0, start = null;
+    var from = t.p, to = commit ? 1 : 0, start = null, mine = gen;
     if (commit && t.to === 0 || view === 0) binder.classList.toggle("is-closed", SPREAD.matches && (commit ? t.to : view) === 0);
     // tween the custom progress in rAF: transform-only writes, one element
     function step(ts) {
+      if (mine !== gen) return; // re-paginated mid-turn: drop this turn
       if (start === null) start = ts;
       var k = Math.min(1, (ts - start) / ms);
       setTurn(t, from + (to - from) * ease(k));
@@ -536,6 +536,7 @@
         renderView();
         if (commit) announce(pageLabel());
         done();
+        if (t.keyed) fixFocus();
       }
     }
     requestAnimationFrame(step);
@@ -555,13 +556,32 @@
   var easeTurn = bezier(.22, .75, .25, 1), easeBack = bezier(.2, .8, .2, 1);
   function turnMs() { return (SPREAD.matches ? 600 : 480) * (view === 0 && SPREAD.matches ? 640 / 600 : 1); }
 
+  // keep keyboard focus somewhere sensible after the page DOM is rebuilt
+  var focusIdx = -1;
+  function noteFocus() {
+    var ps = Array.prototype.slice.call(binder.querySelectorAll(".slot .pocket:not(.is-empty)"));
+    focusIdx = ps.indexOf(doc.activeElement);
+  }
+  function fixFocus() {
+    var a = doc.activeElement, idx = focusIdx;
+    focusIdx = -1;
+    if (idx >= 0) {
+      var ps = binder.querySelectorAll(".slot .pocket:not(.is-empty)");
+      if (ps.length) return ps[Math.min(idx, ps.length - 1)].focus({ preventScroll: true });
+    }
+    if (a && a !== doc.body && !a.disabled && a.offsetParent !== null) return;
+    var n = $(RAIL.matches ? "side-next" : "bar-next"), pv = $(RAIL.matches ? "side-prev" : "bar-prev");
+    (n.offsetParent && !n.disabled ? n : pv.offsetParent && !pv.disabled ? pv : $("binder-main")).focus({ preventScroll: true });
+  }
   function turn(dir) {
     if (busy) { queued = dir; return; }
     var to = view + dir;
     if (to < 0 || to >= viewCount()) return;
-    if (RM.matches) { view = to; renderView(); announce(pageLabel()); return; }
+    noteFocus();
+    if (RM.matches) { view = to; renderView(); announce(pageLabel()); fixFocus(); return; }
     var t = beginTurn(dir);
     if (!t) return;
+    t.keyed = true;
     busy = true;
     finishTurn(t, true, turnMs(), easeTurn, afterTurn);
   }
@@ -573,7 +593,7 @@
     v = clamp(v, 0, viewCount() - 1);
     if (v === view || busy) return;
     if (Math.abs(v - view) === 1) return turn(v - view);
-    view = v; renderView(); announce(pageLabel());
+    noteFocus(); view = v; renderView(); announce(pageLabel()); fixFocus();
   }
   function announce(s) { $("announce").textContent = s; }
 
@@ -584,7 +604,7 @@
   $("side-next").addEventListener("click", function () { turn(1); });
 
   // swipe: pan-y lets the browser keep vertical scroll; we lock an axis after LOCK_PX
-  var g = null, suppressClick = false;
+  var suppressClick = false;
   binder.addEventListener("pointerdown", function (e) {
     if (busy || e.button > 0 || !e.isPrimary || $("card-dialog").open) return;
     g = { x0: e.clientX, y0: e.clientY, id: e.pointerId, axis: null, dx: 0, t: null, samples: [[e.timeStamp, e.clientX]], w: pageWidth(), raf: 0 };
@@ -639,7 +659,7 @@
   }, true);
 
   // grid hover tilt: desktop mouse only
-  var hov = null, hovRaf = 0, hovPt = null;
+  var hov = null, hovRaf = 0, hovPt = null, hovRect = null;
   binder.addEventListener("pointermove", function (e) {
     if (e.pointerType !== "mouse" || !FINE.matches || RM.matches || g && g.axis || busy) return;
     var p = e.target.closest && e.target.closest(".pocket:not(.is-empty)");
@@ -650,6 +670,7 @@
       var card = p.querySelector(".pocket-card");
       if (!card.querySelector(".fx")) card.appendChild(fxLayers(byKey[p.dataset.key] && byKey[p.dataset.key].fav));
       card.style.willChange = "transform";
+      hovRect = p.getBoundingClientRect();
     }
     hovPt = e;
     if (!hovRaf) hovRaf = requestAnimationFrame(hoverFrame);
@@ -657,7 +678,7 @@
   function hoverFrame() {
     hovRaf = 0;
     if (!hov || !hovPt) return;
-    var r = hov.getBoundingClientRect();
+    var r = hovRect;
     var x = clamp((hovPt.clientX - r.left) / r.width * 2 - 1, -1, 1), y = clamp((hovPt.clientY - r.top) / r.height * 2 - 1, -1, 1);
     var s = hov.querySelector(".pocket-card").style;
     s.setProperty("--hy", (x * HOVER_MAX).toFixed(2) + "deg");
@@ -708,7 +729,6 @@
 
   /* ---------- open card ---------- */
   var dialog = $("card-dialog"), stage = $("card-stage"), tiltEl = $("tilt"), flipEl = $("flip");
-  var modal = typeof dialog.showModal === "function";
   var openCardData = null, opener = null, flipped = false, scrollY = 0;
   var shadow = el("div", "card-shadow"); stage.insertBefore(shadow, tiltEl);
 
@@ -733,7 +753,7 @@
     var b = el("div", "ph-back");
     b.setAttribute("role", "img");
     b.setAttribute("aria-label", "Back not photographed yet");
-    b.appendChild(el("span", "ph-back-star", "⋆")).setAttribute("aria-hidden", "true");
+    b.appendChild(el("span", "ph-back-star", "★")).setAttribute("aria-hidden", "true");
     var l = b.appendChild(el("span", "ph-back-lines"));
     [c.group, c.era, c.version].forEach(function (s, i) { if (s) { if (i) l.appendChild(el("br")); l.appendChild(doc.createTextNode(s)); } });
     b.appendChild(el("span", "ph-back-foot", "back not photographed yet"));
@@ -775,8 +795,8 @@
     $("btn-gyro").setAttribute("aria-pressed", String(gyroOn));
     resetTilt();
     scrollY = window.scrollY;
-    if (modal) dialog.showModal();
-    else { dialog.setAttribute("open", ""); dialog.classList.add("no-modal"); $("binder-main").setAttribute("aria-hidden", "true"); }
+    dialog.showModal();
+    doc.body.classList.add("card-open");
     doc.body.style.position = "fixed"; doc.body.style.top = -scrollY + "px"; doc.body.style.width = "100%";
     (canFlip ? $("btn-flip") : $("btn-close")).focus();
     if (gyroOn) startGyro();
@@ -799,12 +819,13 @@
     if (f[1]) f[1].style.visibility = back ? "" : "hidden";
   }
 
-  var closing = false;
+  var closing = false, closeToken = 0;
   function closeCard() {
     if (!dialog.open || closing) return;
     closing = true;
     var target = opener && opener.isConnected && opener.querySelector && opener.querySelector(".pocket-card, .art");
-    var done = function () { closing = false; if (modal) dialog.close(); else { dialog.removeAttribute("open"); onClosed(); } };
+    var token = ++closeToken;
+    var done = function () { if (token === closeToken && dialog.open) dialog.close(); closing = false; };
     if (RM.matches || !stage.animate) return done();
     stopTilt();
     var b = stage.getBoundingClientRect(), anim;
@@ -820,10 +841,11 @@
   }
   function onClosed() {
     stopTilt(); stopGyro();
-    closing = false;
+    closing = false; closeToken++;
+    stage.getAnimations && stage.getAnimations().forEach(function (a) { a.cancel(); });
+    doc.body.classList.remove("card-open");
     doc.body.style.position = ""; doc.body.style.top = ""; doc.body.style.width = "";
     window.scrollTo(0, scrollY);
-    dialog.classList.remove("no-modal"); $("binder-main").removeAttribute("aria-hidden");
     var out = binder.querySelector(".pocket.is-out"); if (out) out.classList.remove("is-out");
     var back = opener && opener.isConnected ? opener : (openCardData && focusPocket(openCardData.key));
     if (back && back.focus) back.focus({ preventScroll: true });
@@ -832,10 +854,12 @@
   dialog.addEventListener("close", onClosed);
   dialog.addEventListener("cancel", function (e) { e.preventDefault(); closeCard(); });
   dialog.addEventListener("keydown", function (e) {
-    if (e.key === "Escape" && !modal) { e.preventDefault(); closeCard(); }
     trapTab(e, dialog);
   });
-  dialog.addEventListener("click", function (e) { if (e.target === dialog || e.target.classList.contains("dialog-inner")) closeCard(); });
+  dialog.addEventListener("click", function (e) {
+    if (e.timeStamp - lastDrag < 400) return; // a tilt drag that ended off the card is not a backdrop tap
+    if (e.target === dialog || e.target.classList.contains("dialog-inner")) closeCard();
+  });
   $("btn-close").addEventListener("click", closeCard);
   $("x-btn").addEventListener("click", closeCard);
   $("btn-flip").addEventListener("click", flipCard);
@@ -852,7 +876,7 @@
   }
 
   /* ---------- tilt ---------- */
-  var target = { rx: 0, ry: 0 }, cur = { rx: 0, ry: 0 }, tiltRaf = 0, touchDown = null, stageRect = null, pressed = false;
+  var lastDrag = -1e9, target = { rx: 0, ry: 0 }, cur = { rx: 0, ry: 0 }, tiltRaf = 0, touchDown = null, stageRect = null, pressed = false;
   function resetTilt() {
     target.rx = target.ry = cur.rx = cur.ry = 0; pressed = false;
     ["--rx", "--ry", "--mx", "--my", "--t", "--rx-n", "--ry-n", "--ts"].forEach(function (k) { tiltEl.style.removeProperty(k); stage.style.removeProperty(k); });
@@ -877,13 +901,14 @@
   stage.addEventListener("pointerdown", function (e) {
     stageRect = stage.getBoundingClientRect();
     touchDown = { x: e.clientX, y: e.clientY, t: e.timeStamp, moved: false, id: e.pointerId };
-    if (e.pointerType !== "mouse") { pressed = true; try { stage.setPointerCapture(e.pointerId); } catch (err) { /* optional */ } }
+    if (e.pointerType !== "mouse") pressed = true;
+    try { stage.setPointerCapture(e.pointerId); } catch (err) { /* optional */ }
   });
   stage.addEventListener("pointermove", function (e) {
     if (RM.matches) return;
     if (!stageRect) stageRect = stage.getBoundingClientRect();
     var r = stageRect;
-    if (touchDown && Math.hypot(e.clientX - touchDown.x, e.clientY - touchDown.y) > CLICK_SLOP) touchDown.moved = true;
+    if (touchDown && Math.hypot(e.clientX - touchDown.x, e.clientY - touchDown.y) > CLICK_SLOP) { touchDown.moved = true; lastDrag = e.timeStamp; }
     if (e.pointerType === "mouse") {
       target.ry = clamp((e.clientX - r.left) / r.width * 2 - 1, -1, 1) * TILT_MAX;
       target.rx = -clamp((e.clientY - r.top) / r.height * 2 - 1, -1, 1) * TILT_MAX;
@@ -906,7 +931,7 @@
   });
 
   /* ---------- gyro ---------- */
-  var gyroOn = false, base = null, gyroSeen = false, gyroTimer = 0;
+  var gyroOn = false, lastG = null, base = null, gyroSeen = false, gyroTimer = 0;
   function gyroCapable() {
     return "DeviceOrientationEvent" in window && window.isSecureContext && mq("(pointer: coarse)").matches && !RM.matches;
   }
@@ -914,7 +939,10 @@
     if (e.beta == null || e.gamma == null || touchDown) return;
     gyroSeen = true;
     if (!base) base = { b: e.beta, g: e.gamma };
-    var db = e.beta - base.b, dg = e.gamma - base.g;
+    var wrap = function (d) { return ((d + 540) % 360) - 180; };
+    var db = wrap(e.beta - base.b), dg = wrap(e.gamma - base.g);
+    if (lastG !== null && Math.abs(dg - lastG) > 45) { lastG = dg; return; } // gamma flips near upright
+    lastG = dg;
     var ang = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
     var r = ang * Math.PI / 180, x = dg * Math.cos(r) + db * Math.sin(r), y = db * Math.cos(r) - dg * Math.sin(r);
     target.ry = clamp(x / 20, -1, 1) * TILT_MAX;
@@ -922,7 +950,7 @@
     kick();
   }
   function startGyro() {
-    base = null; gyroSeen = false;
+    base = null; gyroSeen = false; lastG = null;
     window.addEventListener("deviceorientation", onOrient);
     clearTimeout(gyroTimer);
     gyroTimer = setTimeout(function () { if (!gyroSeen) gyroFail(); }, 1000);
@@ -948,13 +976,13 @@
   var wlGrid = $("wishlist-grid");
   function renderWishlist() {
     wlGrid.textContent = "";
-    var items = cards.filter(function (c) { return c.status === "wishlist" && matches(c, "status"); });
+    var items = cards.filter(function (c) { return c.status === "wishlist"; });
     $("copy-wrap").hidden = !items.length;
     $("copy-note").hidden = location.protocol !== "file:";
     if (!items.length) {
       var w = wlGrid.appendChild(el("div", "wl-empty"));
       var n = w.appendChild(el("div", "note-card"));
-      n.appendChild(el("p", null, "the ISO list is empty. all caught up, for now.")).style.margin = 0;
+      n.appendChild(el("p", null, "nothing on the list right now. all caught up, for now."));
       return;
     }
     var section = null, key = "";
@@ -964,7 +992,6 @@
         section = wlGrid.appendChild(el("section", "wl-section"));
         section.appendChild(el("h2", "wl-head", c.group + " · " + c.era));
         section = section.appendChild(el("ul", "wl-grid"));
-        section.style.listStyle = "none"; section.style.padding = 0; section.style.margin = 0;
       }
       var li = section.appendChild(el("li", "wl-item"));
       var b = li.appendChild(el("button", "wl-card"));
@@ -974,12 +1001,22 @@
       b.setAttribute("aria-label", altText(c));
       b.addEventListener("click", function () { openCard(c, b); });
       var cap = li.appendChild(el("div", "wl-cap"));
-      cap.appendChild(el("b", null, c.member));
-      var words = typeWords(c) + (c.version ? ", " + c.version : "") + (c.shop ? " from " + c.shop : "");
-      cap.appendChild(el("span", null, words));
+      if (c.front) cap.appendChild(el("b", null, c.member));
+      cap.appendChild(el("span", null, familyWords(c)));
     });
   }
 
+  // what a parent or aunt needs to know to find the card
+  function familyWords(c) {
+    var w = {
+      album: "comes inside the " + c.era + " album, at random" + (c.version ? " · " + c.version : ""),
+      pob: "pre-order gift from " + (c.shop || "a shop"),
+      luckydraw: "from a " + (c.shop || "shop") + " event",
+      season: "comes with the " + c.era + " season's greetings",
+      fanclub: "comes with fan club membership"
+    }[c.type];
+    return w || (/fansign|broadcast|concert/.test(c.type) ? "event card, not sold in shops" : c.era);
+  }
   var toastTimer = 0;
   function toast(s) {
     var t = $("toast");
@@ -998,7 +1035,7 @@
   }
   $("copy-btn").addEventListener("click", function () {
     var text = location.href.split("#")[0] + "#" + hashFor("wishlist", true);
-    var good = function () { toast("link copied. send it to the group chat."); };
+    var good = function () { toast("link copied. send it to whoever asked."); };
     var bad = function () { toast("couldn't copy. long-press the address bar instead."); };
     if (navigator.clipboard && window.isSecureContext) {
       navigator.clipboard.writeText(text).then(good, function () { if (legacyCopy(text)) good(); else bad(); });
@@ -1006,8 +1043,10 @@
   });
 
   /* ---------- routes ---------- */
+  var savedView = null;
   function showRoute(moveFocus) {
     var wl = state.route === "wishlist";
+    if (wl && savedView === null && !$("binder-layout").hidden) savedView = view;
     if (dialog.open) closeCard();
     closeSheet();
     $("binder-layout").hidden = wl;
@@ -1015,8 +1054,14 @@
     $("nav-wishlist").hidden = wl;
     $("nav-binder").hidden = !wl;
     buildFilters();
-    if (wl) { renderWishlist(); if (moveFocus) $("wishlist").focus({ preventScroll: true }); window.scrollTo(0, 0); }
-    else { repaginate(null, false, activeCount() > 0); if (moveFocus) $("binder-main").focus({ preventScroll: true }); }
+    doc.body.classList.toggle("on-cover", false);
+    window.scrollTo(0, 0);
+    if (wl) { renderWishlist(); $("nav-binder").href = "#" + hashFor("binder", true); if (moveFocus) $("wishlist").focus({ preventScroll: true }); }
+    else {
+      if (savedView !== null) { view = savedView; savedView = null; repaginate(null, true); }
+      else repaginate(null, false, activeCount() > 0);
+      if (moveFocus) $("binder-main").focus({ preventScroll: true });
+    }
   }
 
   parseHash();
